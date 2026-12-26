@@ -13,7 +13,7 @@ D=$(cd "$(dirname "$0")" && pwd)
 copy() { mkdir -p "$(dirname "$2")"; cp -p "$1" "$2"; }
 
 copy "$S/HANDOFF.md" "$D/HANDOFF.md"
-for f in train_here.sh queue_next_run.sh watch_run.py pipeline_driver.sh; do copy "$S/$f" "$D/launch/$f"; done
+for f in train_here.sh queue_next_run.sh watch_run.py status.sh pipeline_driver.sh; do copy "$S/$f" "$D/launch/$f"; done
 mkdir -p "$D/scoring"
 find "$S/diagnosis" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.py' \) -exec cp -p {} "$D/scoring/" \;
 for f in "$S"/manifests/*.jsonl; do copy "$f" "$D/manifests/$(basename "$f")"; done
