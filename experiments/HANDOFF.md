@@ -1,126 +1,63 @@
-# pixeltair handoff (state rewritten 2026-12-26 09:00 KST: three runs finished, the last two running)
+# pixeltair handoff (state rewritten 2026-12-26 20:20 KST: five runs finished, the sixth running, testing going)
 
 Read this first after a cleared session. "State right now" is what to act on; the rest is
-reference. Older, longer states: `tmp/HANDOFF.before_rewrite_0900_26dec.md`,
-`..._2035.md`, `..._1255.md`, `..._0250.md`.
+reference. Older, longer states: `tmp/HANDOFF.before_rewrite_2020_26dec.md` (it has the
+full history of how the sixth run was prepared), `..._0900_26dec.md`, `..._2035.md`,
+`..._1255.md`, `..._0250.md`.
 
-## State right now (26 December, 09:00 KST, machine clock)
+## State right now (26 December, 20:20 KST, machine clock)
 
-RUNS (five in all; names and settings in "Names" and "Training plan")
-- FINISHED: `bind_ocr_loss` (bind + OCR loss). 24 Dec 19:06 to 25 Dec 08:05, 5,000 steps,
-  five checkpoints, W&B record complete (https://wandb.ai/wandb-entity/PixelTAIR/runs/e0ff846f).
-  Its final weights are scored (text scores and image quality; tables below).
-- FINISHED: `sentence`. 25 Dec 08:06 to 20:24, 5,000 steps, five checkpoints, W&B record
-  complete ("delivered: 5021 lines", https://wandb.ai/wandb-entity/PixelTAIR/runs/3d2b3a18).
-  Validation with the sentence: 40.8 % at step 0, 48.2 % at step 5,000 on the averaged
-  weights (trained weights 47.6 %); without text flat at about 20 %. Its final weights are
-  scored (conditions no text and sentence) and reported to the user; numbers in "What the
-  sentence run shows" and the image-quality tables.
-- FINISHED: `bind` (no OCR loss). 25 Dec 20:27 to 26 Dec 08:48, 5,000 steps, five
-  checkpoints, W&B record complete ("delivered: 5021 lines",
-  https://wandb.ai/wandb-entity/PixelTAIR/runs/a412ee58). Validation with text: 37.0 % at
-  step 0, 51.4 % at step 5,000 on the averaged weights (trained weights 50.8 %; the first
-  run ended at 70.4 %, the sentence run at 48.2 %); without text 20.6 % -> 22.2 %. ITS FINAL
-  WEIGHTS ARE SCORED (26 Dec 10:11 to 11:36 on card 6, `logs/score_bind_step5000_chain.log`
-  ends in `CHAIN_END exit=0`), conditions no text, bind, bind shuffled; reported to the
-  user at 11:45; numbers in "What the bind run shows" and the image-quality tables.
-- RUNNING, SIDE BY SIDE, both started by their queues on 26 Dec in tmux session `session_run`,
-  code `train_tree_r20`, upload clean ("0 lines are there already") at 08:57:
-  `no_text`: command typed 08:52:07 into pane `%122` (window 0), cards 0,1; step 21 at
-  08:57, 7.0 s per step, DONE ABOUT 19:00. W&B
-  https://wandb.ai/wandb-entity/PixelTAIR/runs/19cac25e .
-  `no_text_ocr_loss`: command typed 08:51:53 into pane `%130` (window `no_text_ocr_loss`),
-  cards 2,3; step 21 at 08:57, 7.4 s per step, DONE ABOUT 19:40. W&B
-  https://wandb.ai/wandb-entity/PixelTAIR/runs/879ccd25 .
-  Validation at step 0 for both: 20.6 % (no text input exists in these runs). View:
-  `python3 watch_run.py <run>`.
-- NOTHING IS QUEUED: these are the last two of the five runs. The queue windows
-  (`queue_bind`, `queue_no_text`, `queue_no_text_ocr_loss`) are finished and idle.
+RUNS (six in all; names and settings in "Names" and "Training plan")
+- FINISHED AND SCORED on Real-Text and SA-Text level 2 (final weights; tables below):
+  `bind_ocr_loss` (24 Dec 19:06 to 25 Dec 08:05), `sentence` (25 Dec 08:06 to 20:24),
+  `bind` (25 Dec 20:27 to 26 Dec 08:48). Each: 5,000 steps, five averaged-weights files,
+  complete W&B record. Their resume states of steps 1,000 to 4,000 were deleted by the
+  user on 26 Dec for disk space (final state kept).
+- FINISHED, BEING SCORED: `no_text` (26 Dec 08:52 to 19:40) and `no_text_ocr_loss` (08:52
+  to 20:02), side by side on two cards each. Both: 5,000 steps, five checkpoints, W&B
+  record complete ("delivered: 5021 lines"; runs 19cac25e and 879ccd25). Validation, words
+  read exactly on the averaged weights: `no_text` 20.6 % -> 21.5 %, `no_text_ocr_loss`
+  20.6 % -> 22.8 % (there is no text input in these runs).
+- RUNNING: `sentence_ocr_loss` (the sentence WITH the OCR loss; user's request of 26 Dec for
+  a fair comparison with bind + OCR loss). Started by its queue on 26 Dec 20:04:44 in tmux
+  session `session_run`, window 0, pane `%122`, cards 0-3, code copy
+  `train_tree_r20_sentence_ocr_loss` (= `train_tree_r20` plus the config `asl1.yaml`). At
+  20:12: step 22 of 5,000, 8.3 s per step, DONE ABOUT 08:40 ON 27 DEC. W&B run 79a54e14,
+  upload clean. Validation at step 0: 40.8 % with the sentence, 20.6 % without (the same
+  as the sentence run's step 0, as it must be). CHECKED at the start: its recorded
+  recognizer digest (bb5792a6...cd00), code digest (f7af3ae9...384f) and starting weights
+  are those of `bind_ocr_loss`; its settings differ from `bind_ocr_loss` only in the text
+  form and from `sentence` only in the OCR weights. View: `python3 watch_run.py
+  sentence_ocr_loss`.
+- NOTHING IS QUEUED behind it. All queue windows of `session_run` are finished and idle.
 
-IN PROGRESS SINCE 26 DEC 11:00 (user requests of 26 Dec, about 10:45 to 11:00)
-- A SIXTH RUN, `sentence_ocr_loss` (the sentence WITH the OCR loss, config `asl1.yaml` =
-  the sentence config plus the bind config's OCR weights 0.05 / 0.1), for a fair comparison
-  with bind + OCR loss. The user said yes to preparing it and wants it run. State at 12:30:
-  (1) DONE: the Opus implementer added the config, tests (141 CPU tests ok, 402 of 402
-  mutations killed: `logs/cpu_suite_r22.log`, `logs/mutations_r22.log`), the GPU smoke
-  cell and docs in the repo; `scalesr/` and `train.py` are untouched (same code hash as
-  the other runs); the tree is saved as `frozen_r22`.
-  (2) Codex review round 1 FAILED at 12:37 on ONE MAJOR, a gap in the tests, not a defect:
-  config, production path and launcher were found correct
-  (`ScaleSR/reports/pixeltair/gate2t_asl1_out_r1.md` from line 26849). G2T-ASL1-R1-02: the
-  tests would not notice a cell that points to another recognizer checkpoint (the config
-  comparison runs after fixture paths are substituted; the smoke pins the LoRA digest but
-  not PARSeq's). The planner confirmed it in the code and accepted it, with the minors
-  R1-03 (dropped-prompt OCR regression also for the sentence) and R1-07 (runbook). Sent
-  back to the same Opus implementer at 12:45; fixed by 13:50 in tests and runbook only (142
-  CPU tests ok, 412 of 412 mutations killed: `logs/cpu_suite_r23.log`,
-  `logs/mutations_r23.log`), verified by the planner, tree saved as `frozen_r23`. CODEX
-  CONFIRMATION ROUND PASSED at 13:56 (`gate2t_asl1_out_r2.md` from line 5001: every
-  round-1 finding resolved, no blocker or major). Kept as KNOWN LIMITS of the tests, not
-  fixed (confirmation round; none touches the experiment): G2T-ASL1-R2-01 (minor: the
-  negative config regression depends on the literal YAML text), R2-02 (note: the pairwise
-  helper no longer asserts equal key sets), R2-03 (note: the dropout regression has no
-  micro-batch with every prompt dropped, the case of the local micro-batch size of one;
-  production was read and probed as correct in round 1).
-  RIGHT AFTER THE REAL RUN STARTS compare the recognizer digest in its experiment record
-  with the one of `bind_ocr_loss` (bb5792a6...cd00): the tests pin it in the smoke only.
-  Done outside the repo: R1-06 (`watch_run.py` help names the sixth run). R1-05: queue
-  behind the run that ends last. R1-01 (note): a resumed run reseeds its loader, so say
-  so when reporting a run that was interrupted.
-  (3) GPU SMOKE PASSED at 14:00 on cards 6-7 from `frozen_r23`: `logs/smoke_r23_asl1.log`
-  ends with `ok     asl1` and `SMOKE_R23_EXIT 0` (three steps, OCR terms connected in every
-  supervised micro-batch, effect of the text 0.0705, share left after reloading 1.02 in
-  bfloat16 and 0.9986 in float32). Its output `smoke_r23/` (4.6 GB) can be deleted.
-  (4) IN PLACE since 14:27: the training copy `train_tree_r20_sentence_ocr_loss`
-  (= `train_tree_r20` plus the one config file) and the launcher `train_here.sh` with the
-  run name `sentence_ocr_loss` (port 29560, four cards; moved over the old file by rename,
-  the old one is `tmp/train_here.before_sentence_ocr_loss.sh`; the commands of the five
-  other names are unchanged).
-  (5) QUEUED at 14:27 (user's decision of 26 Dec about 14:20: "start the sentence + OCR run
-  first, testing beside it on 6-7"): window `queue_sentence_ocr_loss` of `session_run` runs
-  `queue_next_run.sh no_text_ocr_loss sentence_ocr_loss 0,1,2,3 %122`, log
-  `train/queue_sentence_ocr_loss_after_no_text_ocr_loss.log`. It waits for
-  `no_text_ocr_loss` (the run that ends last, about 20:00), then up to 10 minutes for all
-  four cards to be empty, then types the command into pane `%122`. About 13 hours, so it
-  should end about 09:30 to 10:00 on 27 Dec. If `no_text` should end more than 10 minutes
-  AFTER `no_text_ocr_loss`, the queue writes NOT STARTED (cards not empty): then type the
-  command by hand once cards 0-3 are empty.
-- TESTING BESIDE IT, ON CARD 6, ONE JOB AT A TIME (the same decision; one job at a time
-  because two at once slow the training by up to 20 % and the training run is the last
-  thing to finish): `diagnosis/score_after_no_text_runs.sh 6` is running DETACHED since
-  14:28 (log `logs/score_after_no_text_runs.log`). It waits until both no-text runs have
-  finished properly, then scores: Real-Text and SA-Text level 2 for `no_text` and
-  `no_text_ocr_loss` (conditions no text and bind: the harness needs a second condition),
-  then SA-Text level 1 and level 3 for the released weights and all five runs, with the
-  image quality after each test set. About 10.5 hours, so until about 07:00 on 27 Dec; the
-  2x2 on the two main sets is complete about 22:30. Over when the log ends with
-  `CHAIN_END exit=<code>` (0 = all done, 2 = not started and why; otherwise the failed
-  step is in the log; it can be started again and skips what exists). NEVER EDIT that
-  script while it runs.
-- WHEN THE HAND-OVER HAS HAPPENED (about 20:00 to 20:15): check both no-text runs as in
-  step 1 below; check the start of `sentence_ocr_loss` like a hand-over (validation line
-  `152 images, 311 words, inputs adbde87f10d4f5d8`, step lines, `upload.log` with "0 lines
-  are there already"); COMPARE THE RECOGNIZER DIGEST in
-  `train/sentence_ocr_loss/wandb_run.json` with `train/bind_ocr_loss/wandb_run.json`
-  (bb5792a6...cd00) and the code digest (f7af3ae9...384f); update the explainer page
-  (it still says the bind run is not scored and knows nothing of the sixth run).
-- AFTER THE SIXTH RUN: `bash diagnosis/score_run_all_sets.sh sentence_ocr_loss <card> "C0
-  C1"` (the user will want it; ask or offer), and report the scores of the two no-text
-  runs and of levels 1 and 3 (not reported yet).
-  Scripts: `diagnosis/score_released.sh <set> <card>`, `score_trained.sh` and
-  `score_iqa_unit.sh` (know all four sets; the image-quality list skips folders that are
-  not there yet), `score_levels_chain.sh <card>` (one card, one job at a time, about 6 h:
-  not used), `score_run_all_sets.sh <run> <card> "<conditions>"`,
-  `score_all_runs_all_sets.sh <six cards>` (parallel lanes; written for the other order,
-  not used).
-- DISK (26 Dec 17:00): /mnt/nvme1n1 fell from 129 GB free (13:56) to 75 GB (16:57): in
-  those three hours this work wrote 14.8 GB and the user's other session's folder
-  `/work/tair-agent-runs` 38.9 GB. The user then deleted `smoke_r20`,
-  `smoke_r23`, `diag_framed_runs` and the resume states of steps 1,000 to 4,000 of the
-  three finished runs (bind_ocr_loss, sentence, bind: their final state and every
-  averaged-weights file remain; they can no longer be resumed from an earlier step).
-  Tonight this work still writes about 55 GB (two runs' last checkpoints 19, the sixth run
-  23.5, testing about 12). WATCH THE DISK: a full disk crashes a run when it saves.
+TESTING, GOING SINCE 20:06 ON CARD 6, ONE JOB AT A TIME (user's decision of 26 Dec: "start
+the sentence + OCR run first, testing beside it on 6-7"; one job at a time because two at
+once slow the training by up to 20 %): `diagnosis/score_after_no_text_runs.sh 6`, detached,
+log `logs/score_after_no_text_runs.log`. Order: Real-Text, then SA-Text level 2, for
+`no_text` and `no_text_ocr_loss` (conditions no text and bind: the harness needs a second
+condition, and it shows whether a model trained without text still responds to it); then
+SA-Text level 1, then level 3, for the released weights and all five finished runs; the
+image quality after each test set. About 10.5 hours: the two main sets about 22:30, all of
+it about 07:00 on 27 Dec. Over when the log ends with `CHAIN_END exit=<code>` (0 = all
+done; otherwise the failed step is in the log; it can be started again and skips what
+exists). NEVER EDIT that script, `score_trained.sh`, `score_released.sh` or
+`score_iqa_unit.sh` while it runs (see Gotchas). NOTHING OF IT IS REPORTED YET.
+
+HOW THE SIXTH RUN WAS PREPARED (26 Dec, 11:00 to 14:30; details in the older state file):
+an Opus implementer added the config, tests, the GPU smoke cell and docs WITHOUT touching
+`scalesr/` or `train.py`; Codex failed round 1 on one gap in the tests (a cell pointing to
+another recognizer checkpoint would not be noticed), which was fixed; round 2 PASSED
+(`ScaleSR/reports/pixeltair/gate2t_asl1_out_r2.md`; tree `frozen_r23`; 142 CPU tests, 412
+mutations); the GPU smoke passed (`logs/smoke_r23_asl1.log`). Kept as known limits of the
+tests: G2T-ASL1-R2-01 (the negative config regression depends on the literal YAML text),
+R2-02 (the pairwise helper no longer asserts equal key sets), R2-03 (the dropout regression
+has no micro-batch with every prompt dropped). R1-01: a resumed run reseeds its loader, so
+say so when reporting a run that was interrupted. The launcher `train_here.sh` knows the
+name `sentence_ocr_loss` (port 29560, four cards); the old launcher is
+`tmp/train_here.before_sentence_ocr_loss.sh`.
+
+STANDING NOTES
 - GITHUB (user's requests of 26 Dec, 17:05 to 17:25): one PUBLIC repository,
   https://github.com/paulcho98/PixelTAIR , holds the code and the small experiment files
   (history from ScaleSR 1.0.0, tag `scalesr-1.0.0`, our work on top). The user wants it
@@ -132,8 +69,11 @@ IN PROGRESS SINCE 26 DEC 11:00 (user requests of 26 Dec, about 10:45 to 11:00)
   `PixelTAIR_public` (branch `public` of the same repository): names, addresses, personal
   folders and account names replaced by placeholders, review records cut down to the
   reviewer's final answer, bullets marked as private notes dropped. (3) scan the public
-  folder (the scan in `publish/`), commit there with the no-reply author address, push
-  only that branch as `main`. Codex audited the first cleaned copy (`publish/audit_*`).
+  folder (`publish/scan_public_copy.sh`: it must end with SCAN_CLEAN), commit there with
+  the no-reply author address, push only that branch as `main`. FIRST PUSH DONE on 26 Dec
+  at 17:36 (commit 9cb8a3a, export of 17:30), after Codex's audit of the cleaned copy
+  passed in its second round (`publish/audit_out_r2.md`; round 1 had found a session
+  folder path, a tmux name with initials and sentences about credentials on this machine).
   TO UPDATE after new results: repeat (1) to (3). Not in git: checkpoints (final averaged
   weights 0.8 GB per run: other storage, undecided), restored images, validation
   pictures, per-image score records, raw review transcripts, figures.
@@ -144,31 +84,38 @@ IN PROGRESS SINCE 26 DEC 11:00 (user requests of 26 Dec, about 10:45 to 11:00)
   (`no_text`) and 20:17 (`no_text_ocr_loss`), a little earlier if the speed recovers.
 
 CARDS (user's rulings): 0-3 the training runs; 4-5 the user's other session "other-session"
-(coordinate by message; it was idle at 08:57); 6-7 this session, for short jobs. Check
-`nvidia-smi` before every use; the machine is shared. Never edit `train_tree_r20`.
+(coordinate by message; it ran jobs there on the afternoon of 26 Dec and wrote about 13 GB
+an hour into `/work/tair-agent-runs`); 6-7 this session, for scoring and
+short jobs. Check `nvidia-smi` before every use; the machine is shared. Never edit
+`train_tree_r20` or `train_tree_r20_sentence_ocr_loss`.
 
-AFTER A CLEAR: NOTHING OF THE OLD SESSION KEEPS WATCHING. Its timers and waiters are gone.
-So the new session should:
-1. CHECK THE TWO RUNNING RUNS when it is alive around their end (about 19:00 and 19:40 on
-   26 Dec), or whenever it starts after that. For each of `no_text`, `no_text_ocr_loss`:
-   `train/<run>/state/step-5000/complete`, `weights/ema-step-5000.safetensors`, last
-   validation row for step 5000 in `metrics.jsonl`, `upload.log` ending in "delivered",
-   never "upload refused" / "upload failed", no process with
-   `paths.output_dir=.../train/<run>`. If one crashed, start nothing and tell the user (a
-   run stopped after step 1,000 can be resumed with the same command plus `--resume`: the
-   user decides). No run follows. Then update the explainer page status (artifact slug
+AFTER A CLEAR: NOTHING OF THE OLD SESSION KEEPS WATCHING. Its timers and waiters are gone
+(the testing chain is not: it is detached). So the new session should:
+1. CHECK THE TESTING CHAIN (`logs/score_after_no_text_runs.log`; expected end about 07:00
+   on 27 Dec) and REPORT ITS RESULTS to the user, which nobody has done yet: the two
+   no-text runs on Real-Text and SA-Text level 2 (this completes the 2x2: what training
+   alone gives, what the OCR loss gives without text, and whether these models still
+   respond to bind), then levels 1 and 3 for everything. Reports:
+   `trained_scores/<run>/step-5000/eval/<set>/effects.md`, `eval/satext_lv1|lv3/effects.md`
+   (released weights), image quality in `iqa_unit/<weights>/<set>/`. Paired differences:
+   `diagnosis/paired_differences_*.py` (quick scripts, outside the reviewed harness; extend
+   them for the new runs). Add the numbers to the tables below.
+2. CHECK `sentence_ocr_loss` when it has ended (about 08:40 on 27 Dec):
+   `train/sentence_ocr_loss/state/step-5000/complete`, `weights/ema-step-5000.safetensors`,
+   last validation row for step 5000 in `metrics.jsonl`, `upload.log` ending in
+   "delivered", never "upload refused" / "upload failed", no process left. If it crashed,
+   start nothing and tell the user. Then SCORE IT, which is the purpose of the run: `bash
+   diagnosis/score_run_all_sets.sh sentence_ocr_loss <6 or 7> "C0 C1"` (all four test
+   sets, conditions no text and sentence; only after the testing chain has ended or on
+   the other card, and one scoring job at a time while anything trains). The comparison
+   the user asked for: sentence + OCR loss against bind + OCR loss (72.3 on Real-Text,
+   61.8 on SA-Text level 2), and against the sentence run (58.8 and 40.4).
+3. KEEP THE RECORDS IN STEP after each of these: the explainer page (artifact slug
    private-page-id with edit_version, and the same edit in
-   `figures/explainer_page/index.html`; since 09:00 on 26 Dec it says three runs finished
-   and the last two are running, with the test-set scores of the first run and the
-   sentence run and the bind run's validation reading).
-2. SCORING: the first run and the sentence run are scored. The bind run's final weights
-   are the next to score (finished 26 Dec 08:48), ONLY WHEN THE USER ASKS: `diagnosis/score_trained.sh bind 5000
-   <set> <card>` (default conditions no text, bind, bind shuffled; a sentence-trained
-   model needs `CELLS="C0 C1"` in the environment), then add its folders to
-   `diagnosis/score_iqa_unit.sh`. One scoring job at a time, on card 6 or 7 (two at once
-   slowed training by 20 %; one slows it by about 3 %). The whole chain for one run took
-   62 minutes with two conditions.
-3. THE BASELINES' EXACT IMAGE-QUALITY NUMBERS (the user wants them): their restored images
+   `figures/explainer_page/index.html`; since 20:15 on 26 Dec it says five runs finished,
+   the sixth running, with the test scores of the first three), and the public GitHub
+   repository (see GITHUB above; last push 26 Dec 20:25).
+4. THE BASELINES' EXACT IMAGE-QUALITY NUMBERS (the user wants them): their restored images
    are not on this machine. The evaluation suite's registry
    (`/work/TAIR_eval/TESTR/adet/data/builtin.py`) names them on the lab
    machine labmachine under `projects/data/tair_result/`:
@@ -180,10 +127,12 @@ So the new session should:
    folders, other `/home` directories and `/media` are off limits by a hook). The user was
    asked on 25 Dec 02:20 to copy them to `pixeltair_runs/baseline_outputs/realtext/<method>/`
    or to give access; no answer yet. Then score each with `scripts/iqa/unit_iqa.py`.
-4. Commit and push only when the user asks (see GITHUB above for what exists locally).
+5. Commit and push only when the user asks (see GITHUB above: updates of the public
+   repository are asked for).
 
-DISK: 177 GB free on /mnt/nvme1n1 at 08:57 on 26 Dec (root disk 4.4 GB). Each run writes
-23.5 GB of checkpoints; the two running runs need about 47 GB.
+DISK: 114 GB free on /mnt/nvme1n1 at 20:12 on 26 Dec (root disk 2.6 GB: the runs do not
+write there, the Claude sessions' config folder does). The sixth run writes 23.5 GB, the
+testing about 12 GB. A full disk crashes a run when it saves: check it.
 
 MISTAKES OF THE EARLIER SESSION TO AVOID REPEATING
 - A frozen copy made from the REPO must exclude the weights: `rsync -a
@@ -423,6 +372,7 @@ Training runs (launcher `train_here.sh`, output folders `train/<name>/`, tmux wi
 | `bind` | each word with its box, seen only inside the box | off | `a1l0.yaml` |
 | `bind_ocr_loss` | the same | on | `a1l1.yaml` |
 | `sentence` | all words in one sentence in the prompt | off | `asl0.yaml` |
+| `sentence_ocr_loss` | the same | on | `asl1.yaml` (code copy `train_tree_r20_sentence_ocr_loss`) |
 
 Oracle conditions (released weights, no training; folders `oracle/<set>/<code>/`):
 no text = C0; sentence = C1; per word, visible everywhere = C2; per word, visible in text
@@ -563,7 +513,7 @@ TESTR end-to-end F1 without lexicon, %:
 
 ## Open decisions for the user
 
-- Whether to score the bind run's final weights now (card 6 or 7; about an hour).
+- Whether a sentence run with the OCR loss settles bind against sentence: one seed each, so a gap of 2 or 3 points would not.
 - Which checkpoint is the one that gets reported (suggested: fix it in advance, step 5,000,
   averaged weights), so that test scores of earlier checkpoints stay diagnostics.
 - How to get the baselines' restored images (labmachine) for exact baseline numbers.

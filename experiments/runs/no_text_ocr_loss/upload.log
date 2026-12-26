@@ -8,3 +8,40 @@ wandb: Syncing run no_text_ocr_loss
 wandb: ⭐️ View project at https://wandb.ai/wandb-entity/PixelTAIR
 wandb: 🚀 View run at https://wandb.ai/wandb-entity/PixelTAIR/runs/879ccd25
 wandb-entity/PixelTAIR/879ccd25: 0 lines are there already
+wandb: uploading summary; updating run metadata
+wandb: updating run metadata
+wandb: uploading media/images/validation_images/sa_95836_crop_0_5019_9c0e477c2de84bf46429.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_44f5597c416261eb6c51.jpg; uploading wandb-summary.json; uploading media/images/validation_images/sa_827563_crop_2_5019_33c577136c5fcc4887a3.jpg; uploading media/images/validation_images/sa_849543_crop_1_5019_682d5ac716398412b210.jpg (+ 5 more)
+wandb: uploading media/images/validation_images/sa_95836_crop_0_5019_9c0e477c2de84bf46429.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_44f5597c416261eb6c51.jpg; uploading media/images/validation_images/sa_827563_crop_2_5019_33c577136c5fcc4887a3.jpg; uploading media/images/validation_images/sa_849543_crop_1_5019_682d5ac716398412b210.jpg; uploading media/images/validation_images/sa_917718_crop_0_5019_c2750eb1848302c4f8fe.jpg (+ 3 more)
+wandb: uploading history steps 5019-5020, summary
+wandb: 
+wandb: Run history:
+wandb: memory/card_0_allocated_gib ▂▁▂▁▂▁▄▁▂▁█▁▂▅▁▂▃▁▁▂▂▄▁▄▂▅▁▂▂▁▂▁▂▂▂▃▁▄▄▁
+wandb:  memory/card_0_reserved_gib ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁███████████████
+wandb:                        part ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:     speed/images_per_second ▅▇▅▇▇▇▆▃▅▄▄▅▆▆▅▁▅▃▅▄█▅▆▁▂▄▅▅▄▆▆▆▆█▆▆▅▇▅▆
+wandb:      speed/seconds_per_step ▁▁▁▁▂▁▁▁▃▁▁▂▂▂▂▂▂▂▁▁▂▁▂█▂▂▁▃▁▁▁▁▂▂▁▂▁▁▂▁
+wandb:                        step ▁▁▁▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▄▄▄▅▅▅▅▆▆▆▆▆▇▇▇▇▇▇████
+wandb:           train/adversarial ▁█▄▅▅▆▄▆▅▄▇▆▅▅▅▅▅▆▇▆▅█▅▅▆▄▆▄█▆▅▇▆▅▅▆▇▆▆▆
+wandb:    train/discriminator_fake ▃█▄▇▄▅▂▄▂▃▅█▅▅▇▄▅▆▅▅▂▅▆▃▃▆▃▄▄▁▂▃▃▄▅▃▁▇▄▄
+wandb:    train/discriminator_real ▆▄▆█▆▅█▅▄▃▇▆▅▄▅▃█▅▆▄▁▅▃▂▅▂▄▅▅▂▅▂▇▃▄▂▃▆▆▂
+wandb:   train/discriminator_total ▆▂▄█▄▅▄▅▃▄▄▆▅▃▃▂▆▅▂▂▄▄▃▃▅▃▂▄▂▁▂▂▂▃▂▃▄▃▄▄
+wandb:                         +38 ...
+wandb: 
+wandb: Run summary:
+wandb: memory/card_0_allocated_gib 33.21648
+wandb:  memory/card_0_reserved_gib 41.08008
+wandb:                        part 1
+wandb:     speed/images_per_second 2.17121
+wandb:      speed/seconds_per_step 7.36915
+wandb:                        step 5000
+wandb:           train/adversarial 0.51804
+wandb:    train/discriminator_fake 0.14551
+wandb:    train/discriminator_real 0.23637
+wandb:   train/discriminator_total 0.38189
+wandb:                         +38 ...
+wandb: 
+wandb: 🚀 View run no_text_ocr_loss at: https://wandb.ai/wandb-entity/PixelTAIR/runs/879ccd25
+wandb: ⭐️ View project at: https://wandb.ai/wandb-entity/PixelTAIR
+wandb: Synced 3 W&B file(s), 168 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /work/pixeltair_runs/train/no_text_ocr_loss/wandb/run-20261226_085306-879ccd25/logs
+delivered: 5021 lines

@@ -8,3 +8,39 @@ wandb: Syncing run no_text
 wandb: ⭐️ View project at https://wandb.ai/wandb-entity/PixelTAIR
 wandb: 🚀 View run at https://wandb.ai/wandb-entity/PixelTAIR/runs/19cac25e
 wandb-entity/PixelTAIR/19cac25e: 0 lines are there already
+wandb: uploading summary; updating run metadata
+wandb: uploading config.yaml; uploading media/images/validation_images/sa_871870_crop_0_5019_5e00c731ff23cb25099c.jpg; uploading media/images/validation_images/sa_917718_crop_0_5019_55a09d1e479bd601c6c4.jpg; uploading media/images/validation_images/sa_930893_crop_2_5019_03013723580d34cfd14a.jpg; uploading media/images/validation_images/sa_95836_crop_0_5019_9edaef6ece494f588226.jpg (+ 5 more)
+wandb: uploading media/images/validation_images/sa_917718_crop_0_5019_55a09d1e479bd601c6c4.jpg; uploading media/images/validation_images/sa_95836_crop_0_5019_9edaef6ece494f588226.jpg; uploading media/images/validation_images/sa_827563_crop_2_5019_6ae22b318e1315006246.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_770e93fcc0721ec5fcea.jpg
+wandb: uploading history steps 5019-5020, summary
+wandb: 
+wandb: Run history:
+wandb: memory/card_0_allocated_gib ▂▆▁█▆▄▄▁▁▁▆▄▆▂▅▅▂▁▇▂▂▆▁▂▂▄▇▄▁▆▂▇▄▆▄▆▂▆▄▆
+wandb:  memory/card_0_reserved_gib ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                        part ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:     speed/images_per_second ▅████▇▅▆▇▇▅▃▁▃▂▅▄▃▆▄▃▄▆▅▄▅▂▄▂▅▄▅▅▃▅▅▄▅▅▃
+wandb:      speed/seconds_per_step ▁▁▁▂▂▁▄▅▆▇▄▅▄▄▃▃▃▂▅▃▅▃▃▅▄▅▂▄▃▃▂▃▃█▃▃▂▃▃▃
+wandb:                        step ▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▅▅▅▅▅▅▆▆▆▆▇▇▇▇▇▇▇▇█
+wandb:           train/adversarial ▁▆▅▆▇▄█▅▆▅▇▆▅▆▅▄▄▆▅▄▄▅▄▆▅█▄▅▆▄▄▆▆█▇▅▆▆▅▄
+wandb:    train/discriminator_fake ▂▄▅█▆▅▆▆▇▆▇▅▆▅▇▆█▃▅▂▃▅▇▅▃▅▅▃▂▁▂▅▅▂▄▇▃▃▅▅
+wandb:    train/discriminator_real ▃▁▄▃▆▅▄▅▄▆█▆▅▅█▃▄▅▅▅▂▄▅▅▁▄▂█▃▅▃▃▄▂▃▃▃▃▄▅
+wandb:   train/discriminator_total ▃█▆▇▆▄▄▃▅▆▅▅▅▃▄▅▂▂▄▄▆▄▄▄▅▄▄▃▃▂▅▅▅▃▃▄▂▁▅▄
+wandb:                         +30 ...
+wandb: 
+wandb: Run summary:
+wandb: memory/card_0_allocated_gib 33.16162
+wandb:  memory/card_0_reserved_gib 41.00977
+wandb:                        part 1
+wandb:     speed/images_per_second 2.16864
+wandb:      speed/seconds_per_step 7.37791
+wandb:                        step 5000
+wandb:           train/adversarial 0.50548
+wandb:    train/discriminator_fake 0.14993
+wandb:    train/discriminator_real 0.23715
+wandb:   train/discriminator_total 0.38708
+wandb:                         +30 ...
+wandb: 
+wandb: 🚀 View run no_text at: https://wandb.ai/wandb-entity/PixelTAIR/runs/19cac25e
+wandb: ⭐️ View project at: https://wandb.ai/wandb-entity/PixelTAIR
+wandb: Synced 3 W&B file(s), 168 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /work/pixeltair_runs/train/no_text/wandb/run-20261226_085323-19cac25e/logs
+delivered: 5021 lines
