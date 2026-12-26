@@ -5,7 +5,6 @@ import numpy as np
 import torch
 from safetensors.torch import load_file, save_file
 
-from scalesr.models.training import weight_config
 from scalesr.models.weights import load_weights, save_weights
 
 
@@ -37,7 +36,7 @@ def latest_state(output_dir):
 
 
 def save_checkpoint(
-    accelerator, model, discriminator, optimizers, schedulers, ema, config, progress
+    accelerator, model, discriminator, optimizers, schedulers, ema, config, metadata, progress
 ):
     step = progress["step"]
     directory = Path(config.paths.output_dir) / "state" / f"step-{step:04d}"
@@ -53,7 +52,7 @@ def save_checkpoint(
         disc = accelerator.unwrap_model(discriminator)
         parameters = [p for p in base.parameters() if p.requires_grad]
         save_weights(
-            directory / "model.safetensors", base, base.get_base_model().ves, weight_config(config)
+            directory / "model.safetensors", base, base.get_base_model().ves, metadata
         )
         state = {
             key: value.detach().cpu().contiguous()
@@ -80,7 +79,7 @@ def save_checkpoint(
                 weights / f"ema-step-{step:04d}.safetensors",
                 base,
                 base.get_base_model().ves,
-                weight_config(config),
+                metadata,
             )
         finally:
             for parameter, value in zip(parameters, backup):

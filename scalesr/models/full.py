@@ -144,6 +144,8 @@ def full_metadata(config, metadata):
 
 
 def export_full(model, input_ids, metadata, directory):
+    if metadata.get("text", {}).get("mode", "none") != "none":
+        raise ValueError("ScaleSR-Full has no understanding branch: cannot export text.mode weights")
     directory = Path(directory)
     if directory.exists() and any(directory.iterdir()):
         raise ValueError(f"Export directory is not empty: {directory}")

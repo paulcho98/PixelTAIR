@@ -4,7 +4,13 @@ import torch
 from torch import nn
 from torch.utils.checkpoint import checkpoint
 
-from scalesr.models.attention import flex_mask, local_partition, merge_partitions, text_partition
+from scalesr.models.attention import (
+    flex_mask,
+    joint_attention,
+    local_partition,
+    merge_partitions,
+    text_partition,
+)
 from scalesr.third_party.sensenova_u1 import modeling_qwen3 as native
 
 POSITION_LIMIT = 64
@@ -20,7 +26,17 @@ def noise_scale(model):
     return min(scale, model.noise_scale_max_value) / model.noise_scale_max_value
 
 
-def window_attention(attention, hidden, indexes, prefix, grid, use_compile=True, block_mask=None):
+def window_attention(
+    attention,
+    hidden,
+    indexes,
+    prefix,
+    grid,
+    use_compile=True,
+    block_mask=None,
+    visible=None,
+    temporal=None,
+):
     shape = (*hidden.shape[:2], -1, attention.head_dim)
 
     def project(projection, norm_t, norm_hw):
@@ -37,12 +53,19 @@ def window_attention(attention, hidden, indexes, prefix, grid, use_compile=True,
     rotations = (attention.rotary_emb, attention.rotary_emb_hw, attention.rotary_emb_hw)
     rotated = []
     for i, (query, key, rotation) in enumerate(zip(queries, keys, rotations)):
-        rotated.append(
-            native.apply_rotary_pos_emb(query, key, *rotation(hidden, indexes[i : i + 1]))
-        )
+        index = indexes[i : i + 1] if i or temporal is None else temporal
+        rotated.append(native.apply_rotary_pos_emb(query, key, *rotation(hidden, index)))
     query = torch.cat([pair[0] for pair in rotated], -1)
     key = torch.cat([pair[1] for pair in rotated], -1)
-    if max(grid) <= 16:
+    if max(grid) <= 16 and visible is not None:
+        output = joint_attention(
+            query,
+            torch.cat((prefix[0], key), 2),
+            torch.cat((prefix[1], value), 2),
+            visible,
+            scale=attention.scaling,
+        )
+    elif max(grid) <= 16:
         output = native._flash_or_sdpa(
             query.transpose(1, 2).contiguous(),
             torch.cat((prefix[0], key), 2).transpose(1, 2).contiguous(),
@@ -68,7 +91,8 @@ def window_attention(attention, hidden, indexes, prefix, grid, use_compile=True,
             for part, rotation, index in zip(queries[1:], rotations[1:], limited):
                 parts.append(rotate(part, *rotation(hidden, index[None])))
             query = torch.cat(parts, -1)
-        text = text_partition(query, prefix[0], prefix[1], scale=attention.scaling)
+        mask = None if visible is None else visible[:, None]
+        text = text_partition(query, prefix[0], prefix[1], scale=attention.scaling, mask=mask)
         output = merge_partitions([local, text]).to(hidden.dtype)
     output = output.transpose(1, 2).reshape(*hidden.shape[:2], -1).contiguous()
     return attention.o_proj_mot_gen(output)
@@ -83,7 +107,7 @@ class SLR(nn.Module):
             torch.full_like(times, noise_scale(model))
         ).reshape(batch, grid[0] * grid[1], -1)
 
-    def forward(self, model, hidden, indexes, cache, grid):
+    def forward(self, model, hidden, indexes, cache, grid, visible=None, temporal=None):
         stack = model.language_model.model
         layers = self.offload.iter_layers() if hasattr(self, "offload") else stack.layers
         for layer in layers:
@@ -97,6 +121,8 @@ class SLR(nn.Module):
                     cache[current.self_attn.layer_idx],
                     grid,
                     self.compile,
+                    visible=visible,
+                    temporal=temporal,
                 )
                 value = value + attended
                 return value + current.mlp_mot_gen(current.post_attention_layernorm_mot_gen(value))

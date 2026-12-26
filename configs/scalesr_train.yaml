@@ -22,7 +22,22 @@ model:
     hidden_size: 4096
     hidden: 256
     bias_init: -2.0
+text:
+  mode: none
+  visibility: all
+  position: false
+  slot: think
+  template: ' "{text}"'
+  global_template: ' The image features the texts {list}.'
+  dilate: 0
+  max_instances: 32
+  instance_dropout: 0.0
+  prompt_dropout: 0.0
+  prompt_device: null
 data:
+  kind: hfaid
+  exclude_ids: null
+  exclude_ids_sha256: null
   degradation: configs/degradation.yaml
   min_scale: 0.5
   ivpm:
@@ -48,6 +63,14 @@ loss:
     weight: 0.34
     lowpass: 2
   ves: 0.1
+  ocr:
+    ce: 0.0
+    feat: 0.0
+    recognizer: parseq
+    checkpoint: weights/parseq-bb5792a6.pt
+    crop: [32, 128]
+    require_gt_readable: true
+    max_instances: 16
   origin_probability: 0.25
   keep_heads:
   - 0
@@ -58,6 +81,7 @@ loss:
   - 8
 train:
   seed: 123
+  init_weights: null
   max_steps: 5000
   save_every: 500
   gradient_accumulation_steps: 4

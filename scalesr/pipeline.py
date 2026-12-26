@@ -6,6 +6,7 @@ from PIL import Image
 import torch
 
 from scalesr.infer import check_upscale, finish_output, input_images, prepare_input, prepare_pixels, resize_input
+from scalesr.instances import text_config
 from scalesr.models.backbone import load_model
 from scalesr.models.full import load_full
 from scalesr.models.offload import LayerOffload
@@ -30,7 +31,14 @@ class ScaleSR:
 
     @classmethod
     def from_pretrained(
-        cls, source, device="cuda", offload=False, base_model=None, compile=True, fast=False
+        cls,
+        source,
+        device="cuda",
+        offload=False,
+        base_model=None,
+        compile=True,
+        fast=False,
+        text=None,
     ):
         device = torch.device(device)
         if fast and (device.type != "cuda" or offload or not compile):
@@ -43,12 +51,18 @@ class ScaleSR:
         if source.is_dir() and (source / "model.safetensors.index.json").is_file():
             if base_model is not None:
                 raise ValueError("base_model must not be given with ScaleSR-Full")
+            if text_config(text)["mode"] != "none":
+                raise ValueError(
+                    "ScaleSR-Full has no understanding branch: text.mode needs the LoRA variant"
+                )
             model, ids = load_full(source, device, offload)
         else:
             if base_model is None:
                 raise ValueError("The LoRA variant requires base_model")
             weights = source / "scalesr_v1.safetensors" if source.is_dir() else source
-            model, ids = load_model(resolve_source(base_model), weights, device)
+            model, ids = load_model(resolve_source(base_model), weights, device, text)
+            if model.conditioner is not None and (fast or offload):
+                raise ValueError("text.mode is not supported with fast or offload")
         if fast:
             model.slr = FastSLR(model).eval()
         model.slr.compile = compile
@@ -56,22 +70,28 @@ class ScaleSR:
             model.slr.offload = LayerOffload(model.language_model.model.layers, device)
         return cls(model, ids, device)
 
-    def predict(self, pixels, content_hw):
+    def predict(self, pixels, content_hw, instances=None):
+        extra = {}
+        if instances:
+            if pixels.shape[0] != 1:
+                raise ValueError("instances describe a single image")
+            extra["instances"] = [list(instances)]
         with torch.inference_mode(), torch.autocast(self.device.type, dtype=torch.bfloat16):
             return self.model(
                 pixel_values=pixels.to(torch.bfloat16),
                 input_ids=self.input_ids,
                 observation=pixels,
                 content_hw=content_hw,
+                **extra,
             ).float()
 
-    def __call__(self, image, color_fix="adain", upscale=4):
+    def __call__(self, image, color_fix="adain", upscale=4, instances=None):
         validate_image(image, color_fix)
         check_upscale(upscale)
         name = getattr(image, "filename", "PIL image")
         image = image.convert("RGB")
         pixels, content_hw = prepare_input(image, self.device, upscale)
-        output = self.predict(pixels, content_hw)
+        output = self.predict(pixels, content_hw, instances)
         del pixels
         return finish_output(output, image, content_hw, color_fix, name)
 

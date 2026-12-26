@@ -50,7 +50,7 @@ def adversarial_loss(logits, target):
 
 
 def generator_losses(
-    prediction, target, origins, auxiliary, perceptual, discriminator, origin, config
+    prediction, target, origins, auxiliary, perceptual, discriminator, origin, config, extra=None
 ):
     items = {}
     items["perceptual"] = perceptual(prediction, target) * config.perceptual
@@ -66,9 +66,13 @@ def generator_losses(
         )
         * config.low_l1
     )
-    consistency = overlap_l1(gaussian_lowpass(prediction, config.ivpm.lowpass), origins)
-    items["ivpm"] = consistency * config.ivpm.weight
+    if origins is None:
+        items["ivpm"] = prediction.new_zeros(())
+    else:
+        consistency = overlap_l1(gaussian_lowpass(prediction, config.ivpm.lowpass), origins)
+        items["ivpm"] = consistency * config.ivpm.weight
     items["ves"] = auxiliary * config.ves
+    items.update(extra or {})
     return sum(items.values()), items
 
 

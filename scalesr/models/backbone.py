@@ -1,9 +1,11 @@
 import torch
 from transformers import Qwen2TokenizerFast
 
+from scalesr.instances import text_config
 from scalesr.losses.ves import ves_auxiliary_loss
 
 from scalesr.models.slr import POSITION_LIMIT, SLR
+from scalesr.models.text import TextConditioner, build_query, encode_prompt, prompt_device
 from scalesr.models.ves import VES
 from scalesr.models.weights import add_lora, load_weights, read_config
 from scalesr.third_party.sensenova_u1 import modeling_neo_chat as native
@@ -60,7 +62,10 @@ def prompt_modules(model):
 
 
 def release_prompt_weights(model):
-    for module in [model.language_model.lm_head, *prompt_modules(model)]:
+    modules = [model.language_model.lm_head]
+    if model.conditioner is None:
+        modules.extend(prompt_modules(model))
+    for module in modules:
         for parameter in module.parameters():
             parameter.data = parameter.data.new_empty(0)
 
@@ -68,17 +73,10 @@ def release_prompt_weights(model):
 def prompt_prefix_cache(model, input_ids):
     if model.prompt_cache is None:
         with torch.inference_mode(False), torch.no_grad():
-            prompt_ids = input_ids[:1].clone()
-            text_index = torch.arange(prompt_ids.shape[1], device=prompt_ids.device)
-            indexes = torch.stack(
-                [text_index, torch.zeros_like(text_index), torch.zeros_like(text_index)]
-            )
-            cache, _ = model._t2i_prefix_forward(
-                prompt_ids,
-                indexes,
-                {"full_attention": native.create_block_causal_mask(text_index)},
-            )
-        model.prompt_cache = [(layer.keys, layer.values) for layer in cache.layers]
+            cache = encode_prompt(model, input_ids[:1].clone().to(prompt_device(model)))
+            model.prompt_cache = [
+                (key.to(input_ids.device), value.to(input_ids.device)) for key, value in cache
+            ]
         release_prompt_weights(model)
     batch = input_ids.shape[0]
     layers = []
@@ -93,12 +91,31 @@ def prompt_prefix_cache(model, input_ids):
 
 
 class GenerationForward:
-    def forward(self, pixel_values, input_ids, observation, content_hw=None, target=None):
+    def forward(
+        self,
+        pixel_values,
+        input_ids,
+        observation,
+        content_hw=None,
+        target=None,
+        instances=None,
+    ):
         batch, _, height, width = pixel_values.shape
         grid_h, grid_w = height // self.patch_size, width // self.patch_size
         token_h, token_w = grid_h // 2, grid_w // 2
         count = token_h * token_w
         cache = prompt_prefix_cache(self, input_ids)
+        text = {}
+        if instances is not None and any(len(items) for items in instances):
+            conditioner = getattr(self, "conditioner", None)
+            if conditioner is None:
+                raise ValueError(
+                    "Text instances need a LoRA model with text.mode global_seq or branch"
+                )
+            length = input_ids.shape[1]
+            encoded = conditioner(self, instances, cache, length, (token_h, token_w))
+            if encoded is not None:
+                cache, text["visible"], text["temporal"] = encoded
         grid = torch.tensor([[grid_h, grid_w]] * batch, device=pixel_values.device)
         patches = pixel_values.reshape(batch, 3, grid_h, self.patch_size, grid_w, self.patch_size)
         patches = torch.einsum("nchpwq->nhwcpq", patches)
@@ -117,7 +134,7 @@ class GenerationForward:
         )
         positions = torch.arange(count, device=pixel_values.device, dtype=torch.long)
         indexes = torch.stack([text_index, positions // token_w, positions % token_w], dim=0)
-        hidden = self.slr(self, early, indexes, cache, (token_h, token_w))
+        hidden = self.slr(self, early, indexes, cache, (token_h, token_w), **text)
         hidden = hidden[:, -count:].reshape(batch, token_h, token_w, -1)
         detail = self.fm_modules["fm_head"](hidden.permute(0, 3, 1, 2).contiguous()).float()
         output = self.ves(early.reshape_as(hidden), hidden, detail, observation, content_hw)
@@ -147,21 +164,25 @@ def load_base(base_model):
         raise ValueError(f"Base model did not load strictly: {info}")
     model.requires_grad_(False)
     model.prompt_cache = None
+    model.conditioner = None
     model.slr = SLR()
     return model
 
 
-def load_model(base_model, weights, device):
+def load_model(base_model, weights, device, text=None):
     config = read_config(weights)
+    text = text_config({**config.get("text", {}), **(text or {})})
     device = torch.device(device)
     model = load_base(base_model).eval()
     tokenizer = Qwen2TokenizerFast.from_pretrained(base_model, local_files_only=True)
-    query = model._build_t2i_query(
-        config["prompt"], native.SYSTEM_MESSAGE_FOR_GEN, "<think>\n\n</think>\n\n<img>"
-    )
+    query = build_query(model, config["prompt"])
     input_ids = tokenizer(query, return_tensors="pt")["input_ids"].to(device)
+    prompt_target = device
+    if text["mode"] != "none":
+        model.conditioner = TextConditioner(text, tokenizer, model, config["prompt"])
+        prompt_target = torch.device(text["prompt_device"] or device)
     for module in prompt_modules(model):
-        module.to(device=device, dtype=torch.bfloat16)
+        module.to(device=prompt_target, dtype=torch.bfloat16)
     for layer in model.language_model.model.layers:
         layer.self_attn.rotary_emb.to(device=device, dtype=torch.bfloat16)
         layer.self_attn.rotary_emb_hw.to(device=device, dtype=torch.bfloat16)

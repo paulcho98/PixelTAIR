@@ -1,22 +1,47 @@
 import logging
 import os
+import random
+import sys
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
 import torch
+
+# accelerate imports wandb if it is installed. It has no place in the process that trains: it draws
+# from the random generators, starts threads and handles signals and exits (see scalesr/upload.py).
+sys.modules.setdefault("wandb", None)
 from accelerate import Accelerator
 from accelerate.utils import InitProcessGroupKwargs, broadcast_object_list, set_seed
 from omegaconf import OmegaConf
 from torch.utils.data import DataLoader
 
-from scalesr.checkpoint import latest_state, load_checkpoint, restore_random_state, save_checkpoint
+from scalesr.checkpoint import (
+    latest_state,
+    load_checkpoint,
+    restore_random_state,
+    save_checkpoint,
+)
 from scalesr.data.dataset import TrainingDataset, loader_seeds
+from scalesr.data.satext import SATextDataset, collate_instances
+from scalesr.experiment import check_resume, experiment
+from scalesr.instances import drop_instances
+from scalesr.logbook import REPORTS, Logbook, Window, check_logging
 from scalesr.losses.discriminator import HaarDiscriminator
 from scalesr.losses.objectives import discriminator_losses, generator_losses
+from scalesr.losses.ocr import OCRLoss, load_recognizer
 from scalesr.losses.perceptual import HaarDISTS
-from scalesr.models.training import predict, training_model
+from scalesr.models.training import (
+    initialise_weights,
+    own_prompt_device,
+    place_model,
+    predict,
+    training_model,
+    weight_config,
+)
+from scalesr.models.weights import read_config
 from scalesr.optimization import EMA, optimizers, scheduler
+from scalesr.validation import Validation, load_inputs, untouched_random_state
 
 
 @contextmanager
@@ -37,7 +62,28 @@ def require_finite(accelerator, loss, name):
         raise FloatingPointError(f"Non-finite {name} loss on one or more ranks")
 
 
+def training_dataset(config):
+    if config.data.kind == "satext":
+        return SATextDataset(
+            config.paths.train_data,
+            config.data.degradation,
+            config.data.exclude_ids,
+            config.data.exclude_ids_sha256,
+        )
+    return TrainingDataset(
+        config.paths.train_data,
+        config.data.degradation,
+        config.data.min_scale,
+        config.data.ivpm.min_region_size,
+        config.data.ivpm.max_view_offset,
+    )
+
+
 def train(config, resume=False):
+    check_logging(config, resume)
+    inputs = None
+    if config.validation.every:
+        inputs = load_inputs(config.validation.inputs, config.validation.inputs_sha256)
     output = Path(config.paths.output_dir)
     accelerator = Accelerator(
         gradient_accumulation_steps=config.train.gradient_accumulation_steps,
@@ -48,14 +94,27 @@ def train(config, resume=False):
             )
         ],
     )
-    exists = [
-        not resume and (output / "train.log").exists() if accelerator.is_main_process else None
-    ]
+    prompt_card = own_prompt_device(
+        config, accelerator.process_index, accelerator.num_processes, accelerator.device
+    )
+    exists = [None]
+    if accelerator.is_main_process and not resume:
+        left = [name for name in ("train.log", *REPORTS) if (output / name).exists()]
+        exists = [", ".join(left)]
     broadcast_object_list(exists)
     if exists[0]:
         raise ValueError(
-            f"Training output already exists: {output}; use --resume or a new directory"
+            f"Training output already exists: {output} ({exists[0]}); use --resume or a new directory"
         )
+    dataset = training_dataset(config)
+    identity = [experiment(config, dataset) if accelerator.is_main_process else None]
+    broadcast_object_list(identity)
+    metadata = weight_config(config, identity[0])
+    record = output / "config.yaml"
+    if resume:
+        directory = latest_state(output)
+        check_resume(directory, read_config(directory / "model.safetensors"), identity[0])
+        record = output / f"config.resume-{int(directory.name.removeprefix('step-'))}.yaml"
     output.mkdir(parents=True, exist_ok=True)
     accelerator.dataloader_config.dispatch_batches = False
     logger = logging.getLogger("scalesr")
@@ -66,7 +125,7 @@ def train(config, resume=False):
             logger.removeHandler(handler)
         logger.addHandler(logging.FileHandler(output / "train.log"))
         logger.addHandler(logging.StreamHandler())
-        OmegaConf.save(config, output / "config.yaml")
+        OmegaConf.save(config, record)
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     set_seed(config.train.seed)
     model, input_ids = training_model(config)
@@ -79,7 +138,14 @@ def train(config, resume=False):
     discriminator = HaarDiscriminator(
         config.paths.dinov3_weights, config.loss.origin_probability, config.loss.keep_heads
     )
-    model.to(accelerator.device)
+    if config.train.init_weights and not resume:
+        initialise_weights(model, config)
+    place_model(model, accelerator.device, prompt_card)
+    ocr = None
+    if config.loss.ocr.ce > 0 or config.loss.ocr.feat > 0:
+        ocr = OCRLoss(
+            config.loss.ocr, load_recognizer(config.loss.ocr.checkpoint, accelerator.device)
+        )
     perceptual.to(accelerator.device).eval()
     discriminator.to(accelerator.device).train()
     if config.train.allow_tf32:
@@ -88,13 +154,10 @@ def train(config, resume=False):
     parameters, disc_parameters, optimizer, disc_optimizer = optimizers(
         model, discriminator, config.train
     )
-    dataset = TrainingDataset(
-        config.paths.train_data,
-        config.data.degradation,
-        config.data.min_scale,
-        config.data.ivpm.min_region_size,
-        config.data.ivpm.max_view_offset,
-    )
+    if accelerator.is_main_process and config.data.kind == "satext":
+        logger.info("satext: %d images, %d excluded", len(dataset), dataset.excluded)
+        if config.data.exclude_ids_sha256 is None:
+            logger.warning("satext: data.exclude_ids_sha256 is not set, the split was not verified")
     generator, seed_worker = loader_seeds(config.train.seed, accelerator.process_index)
     loader = DataLoader(
         dataset,
@@ -106,6 +169,7 @@ def train(config, resume=False):
         generator=generator,
         worker_init_fn=seed_worker,
         prefetch_factor=2 if config.data.num_workers > 0 else None,
+        collate_fn=collate_instances if config.data.kind == "satext" else None,
     )
     schedule = scheduler(optimizer, config.train.warmup_steps, accelerator.num_processes)
     disc_schedule = scheduler(disc_optimizer, config.train.warmup_steps, accelerator.num_processes)
@@ -118,7 +182,7 @@ def train(config, resume=False):
             schedule,
             disc_optimizer,
             disc_schedule,
-            device_placement=[True, True, True, False, True, True, True],
+            device_placement=[prompt_card is None, True, True, False, True, True, True],
         )
     )
     ema = EMA(parameters, config.train.ema_decay)
@@ -136,6 +200,42 @@ def train(config, resume=False):
         step = state["step"]
         generator.manual_seed(config.train.seed + step * 1000003 + 4096)
         restore_random_state(resumed_rank["rng"])
+    # Reports, on the main process only. They read the training and leave no trace in it.
+    logbook = validation = window = None
+    cards = [accelerator.device] if prompt_card is None else [accelerator.device, prompt_card]
+    if accelerator.is_main_process and (config.logging.wandb or config.validation.every):
+        with untouched_random_state():
+            logbook = Logbook(config, identity[0], logger, step if resume else None)
+            if config.validation.every:
+                recognizer = (
+                    load_recognizer(config.loss.ocr.checkpoint, accelerator.device)
+                    if ocr is None
+                    else ocr.recognizer
+                )
+                validation = Validation(
+                    config, dataset, inputs, recognizer, perceptual, cards, output
+                )
+                logger.info(
+                    "validation: %d images, %d words, inputs %s",
+                    len(validation.ids),
+                    len(validation.texts),
+                    config.validation.inputs_sha256[:16],
+                )
+
+    def validate():
+        """At the start, every validation.every steps and at the end, unless it was done before."""
+        if step % config.validation.every and step < config.train.max_steps:
+            return
+        subject = validation.subject(parameters)
+        if not logbook.validated(step, subject):
+            base = accelerator.unwrap_model(model)
+            values, pictures = validation(base, input_ids, parameters, ema, step)
+            logbook.add(step, {**values, "validation_of": subject}, pictures)
+
+    if validation is not None:
+        validate()
+    if logbook is not None:
+        window = Window(cards)
     while step < config.train.max_steps:
         for batch_index, batch in enumerate(loader):
             with accelerator.accumulate(model, discriminator):
@@ -148,17 +248,26 @@ def train(config, resume=False):
                     + accelerator.process_index
                 )
                 origin = accelerator.unwrap_model(discriminator).sample_origin(origin_seed)
-                prediction, auxiliary = predict(model, input_ids, lq, hq)
+                instances = None
+                if config.text.mode != "none":
+                    rng = random.Random(origin_seed + 777767777)
+                    instances = drop_instances(batch["instances"], config.text, rng)
+                prediction, auxiliary = predict(model, input_ids, lq, hq, instances)
+                extra, counts = {}, {}
+                if ocr is not None:
+                    rng = random.Random(origin_seed + 888878888)
+                    extra, counts = ocr(prediction, hq, batch["instances"], rng)
                 with frozen(discriminator):
                     total, items = generator_losses(
                         prediction,
                         hq,
-                        batch["origins"],
+                        batch.get("origins"),
                         auxiliary,
                         perceptual,
                         discriminator,
                         origin,
                         config.loss,
+                        extra,
                     )
                     require_finite(accelerator, total, "generator")
                     accelerator.backward(total)
@@ -168,6 +277,7 @@ def train(config, resume=False):
                     prediction, hq, discriminator, origin, config.loss.discriminator
                 )
                 require_finite(accelerator, disc_total, "discriminator")
+                rate = optimizer.param_groups[0]["lr"]
                 optimizer.step()
                 schedule.step()
                 optimizer.zero_grad(set_to_none=True)
@@ -177,9 +287,14 @@ def train(config, resume=False):
                 disc_optimizer.step()
                 disc_schedule.step()
                 disc_optimizer.zero_grad(set_to_none=True)
+            if window is not None:
+                totals = {"generator_total": total, "discriminator_total": disc_total}
+                window.add({**items, **disc_items, **counts, **totals}, len(lq))
             if accelerator.sync_gradients:
                 step += 1
                 ema.update(parameters)
+                if window is not None:
+                    results = window.results(rate, accelerator.num_processes)
                 if step % config.train.save_every == 0 or step == config.train.max_steps:
                     save_checkpoint(
                         accelerator,
@@ -189,12 +304,16 @@ def train(config, resume=False):
                         (schedule, disc_schedule),
                         ema,
                         config,
+                        metadata,
                         {"step": step},
                     )
+                if window is not None:
+                    logbook.add(step, results)
             if accelerator.is_main_process and accelerator.sync_gradients:
                 values = {
                     **items,
                     **disc_items,
+                    **counts,
                     "generator_total": total,
                     "discriminator_total": disc_total,
                 }
@@ -207,7 +326,13 @@ def train(config, resume=False):
                     schedule.get_last_lr()[0],
                     fields,
                 )
+                if validation is not None:
+                    validate()
+                if window is not None:
+                    window = Window(cards)
             if step >= config.train.max_steps:
                 break
+    if logbook is not None:
+        logbook.close()
     accelerator.wait_for_everyone()
     accelerator.end_training()

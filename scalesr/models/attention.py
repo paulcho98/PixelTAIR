@@ -21,24 +21,40 @@ def dense_partition(query, key, value, *, scale=None, mask=None):
         return output, normalizer.masked_fill(~visible, -torch.inf)
 
 
+def joint_attention(query, key, value, visible, *, scale):
+    """Softmax over text and image keys; visible [B, queries, text] masks the leading text keys."""
+    images = visible.new_ones((*visible.shape[:2], key.shape[2] - visible.shape[2]))
+    return torch.nn.functional.scaled_dot_product_attention(
+        query,
+        expand_kv(key, query.shape[1]),
+        expand_kv(value, query.shape[1]),
+        attn_mask=torch.cat((visible, images), -1)[:, None],
+        scale=scale,
+    )
+
+
 def merge_partitions(parts):
     logs = torch.stack([lse for _, lse in parts], -1)
     weights = logs.softmax(-1)
     return sum(output * weights[..., i, None] for (i, (output, _)) in enumerate(parts))
 
 
-def text_partition(query, key, value, *, scale=None, chunk_size=4096):
+def text_partition(query, key, value, *, scale=None, chunk_size=4096, mask=None):
     if torch.is_grad_enabled() or query.shape[-2] <= chunk_size:
-        return dense_partition(query, key, value, scale=scale)
+        return dense_partition(query, key, value, scale=scale, mask=mask)
     parts = []
-    for chunk in query.split(chunk_size, dim=-2):
+    for index, chunk in enumerate(query.split(chunk_size, dim=-2)):
         count = chunk.shape[-2]
         padded = (
             torch.nn.functional.pad(chunk, (0, 0, 0, chunk_size - count))
             if count < chunk_size
             else chunk
         )
-        output, lse = dense_partition(padded, key, value, scale=scale)
+        part = None
+        if mask is not None:
+            part = mask[..., index * chunk_size : (index + 1) * chunk_size, :]
+            part = torch.nn.functional.pad(part, (0, 0, 0, chunk_size - count), value=True)
+        output, lse = dense_partition(padded, key, value, scale=scale, mask=part)
         parts.append((output[..., :count, :], lse[..., :count]))
     return torch.cat([part[0] for part in parts], -2), torch.cat([part[1] for part in parts], -1)
 

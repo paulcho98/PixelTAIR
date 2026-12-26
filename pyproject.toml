@@ -59,6 +59,7 @@ include = ["scalesr*"]
 [tool.setuptools.package-data]
 "scalesr.third_party.sensenova_u1" = ["LICENSE"]
 "scalesr.third_party.dinov3" = ["LICENSE.md"]
+"scalesr.third_party.parseq" = ["LICENSE", "NOTICE"]
 "scalesr.data" = ["LICENSE.BasicSR", "LICENSE.Real-ESRGAN", "LICENSE.DiffJPEG"]
 
 [tool.ruff]
