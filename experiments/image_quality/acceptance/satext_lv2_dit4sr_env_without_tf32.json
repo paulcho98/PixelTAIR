@@ -1,0 +1,26 @@
+{
+  "manifest": "/work/pixeltair_runs/manifests/satext_test_lv2.jsonl",
+  "manifest_sha256": "67a3f9cfa180f487f58f113c1c6b83affc44c621b8a7c7459f7987f53c72676e",
+  "images": "/work/DiT4SR/result_val/agentic_v2/headline_qwen3/satext_lv2/hl3__agentctx/final_restored_img",
+  "number_of_images": 1000,
+  "metrics": {
+    "psnr": "psnr",
+    "ssim": "ssimc",
+    "lpips": "lpips",
+    "dists": "dists",
+    "niqe": "niqe",
+    "musiq": "musiq",
+    "maniqa": "maniqa",
+    "clipiqa": "clipiqa"
+  },
+  "versions": {
+    "pyiqa": "0.1.14.1",
+    "torch": "2.6.0+cu124",
+    "torchvision": "0.21.0+cu124"
+  },
+  "script_sha256": "01c048387ae16889392012e6dd8d44ece44ed419cd79ccbdc3d43357beb2b7ef",
+  "device": "cuda:0",
+  "tf32_matrix_products": false,
+  "tf32_convolutions": true,
+  "date": "2026-12-25T01:20:06+09:00"
+}

@@ -1,0 +1,1 @@
+2026-12-26 14:27:30 queued: when no_text_ocr_loss has finished (step-5000), type into pane %122: bash /work/pixeltair_runs/train_here.sh sentence_ocr_loss 0,1,2,3

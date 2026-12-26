@@ -1,0 +1,47 @@
+wandb: [wandb.login()] Loaded credentials for https://api.wandb.ai from WANDB_API_KEY.
+wandb: Currently logged in as: paulcho98 to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: setting up run e0ff846f
+wandb: Tracking run with wandb version 0.25.0
+wandb: Run data is saved locally in /work/pixeltair_runs/train/bind_ocr_loss/wandb/run-20261224_190711-e0ff846f
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run bind_ocr_loss
+wandb: ⭐️ View project at https://wandb.ai/wandb-entity/PixelTAIR
+wandb: 🚀 View run at https://wandb.ai/wandb-entity/PixelTAIR/runs/e0ff846f
+wandb-entity/PixelTAIR/e0ff846f: 0 lines are there already
+wandb: uploading summary; updating run metadata
+wandb: updating run metadata
+wandb: uploading config.yaml; uploading media/images/validation_images/sa_917718_crop_0_5019_36f5595ed67ff68db03e.jpg; uploading media/images/validation_images/sa_95836_crop_0_5019_87745a8e54dd3d423f99.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_318b5f92f2e690cd02cb.jpg; uploading media/images/validation_images/sa_827563_crop_2_5019_37e30ec393b1e5caa7ac.jpg (+ 5 more)
+wandb: uploading media/images/validation_images/sa_917718_crop_0_5019_36f5595ed67ff68db03e.jpg; uploading media/images/validation_images/sa_95836_crop_0_5019_87745a8e54dd3d423f99.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_318b5f92f2e690cd02cb.jpg; uploading media/images/validation_images/sa_827563_crop_2_5019_37e30ec393b1e5caa7ac.jpg; uploading media/images/validation_images/sa_849543_crop_1_5019_73ca9cda3a85bd1481f4.jpg (+ 3 more)
+wandb: uploading media/images/validation_images/sa_917718_crop_0_5019_36f5595ed67ff68db03e.jpg
+wandb: 
+wandb: Run history:
+wandb: memory/card_0_allocated_gib ▂▂▂▅▅▂▄▂▄▃▂▂▃▂▃▁▄▂▂▂▂▅▂▂▅▂▁▂▂▂▂▂▁▂▂▂▃▆█▂
+wandb:  memory/card_0_reserved_gib ▁▅▅▅▅▅▅▅▅▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇███████
+wandb: memory/card_1_allocated_gib ▂▂▂▁▁█▁▁▂▁█▁▁▁▁▁▂▂▂▂▂▂▂▂▂▁▂▁▂▂▂▁▂▁▂▁▃▁▂▂
+wandb:  memory/card_1_reserved_gib ▁▁▁▄▄▆▆▆▆▆▆▆▆▆▆█████████████████████████
+wandb:                        part ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:     speed/images_per_second ▅▇▆▅▆▄▆▆▅▁▅▆█▇▇█▇▅▃▅▁▄▅▁▅▂▅▂▆▆▅▇▅▄▅▅▄▄▃▁
+wandb:      speed/seconds_per_step ▃▂▃▃▃▄▃▁▃▃▇▆▆▃▃▁▃▃▃▃▂▁▂▃█▃▄▄▃▂▅▄▄▂▂▂▄▅▄▂
+wandb:                        step ▁▁▁▁▂▂▂▂▃▃▃▃▃▃▃▃▃▃▃▄▄▅▅▅▅▆▆▆▆▆▆▆▆▆▇▇▇▇██
+wandb:           train/adversarial ▂▁▇▆█▄▆▆▅▄▅▆▅▄▅▄▅▅▇▆▅▆▅▆▆▇▅▅▅▆▆▆▅▅▅▅▄▆▆▅
+wandb:    train/discriminator_fake ▅▇▄▅▅██▄▅▄▂▄▃▅▆▄▃▆▆▂▅▅▃▆▅▃▄▅▃▁▂▄▂▅▇▃▄▆▅▇
+wandb:                         +60 ...
+wandb: 
+wandb: Run summary:
+wandb: memory/card_0_allocated_gib 33.29935
+wandb:  memory/card_0_reserved_gib 36.75
+wandb: memory/card_1_allocated_gib 16.34032
+wandb:  memory/card_1_reserved_gib 17.42969
+wandb:                        part 1
+wandb:     speed/images_per_second 1.79566
+wandb:      speed/seconds_per_step 8.91037
+wandb:                        step 5000
+wandb:           train/adversarial 0.52222
+wandb:    train/discriminator_fake 0.14475
+wandb:                         +60 ...
+wandb: 
+wandb: 🚀 View run bind_ocr_loss at: https://wandb.ai/wandb-entity/PixelTAIR/runs/e0ff846f
+wandb: ⭐️ View project at: https://wandb.ai/wandb-entity/PixelTAIR
+wandb: Synced 3 W&B file(s), 168 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /work/pixeltair_runs/train/bind_ocr_loss/wandb/run-20261224_190711-e0ff846f/logs
+delivered: 5021 lines

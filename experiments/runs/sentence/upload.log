@@ -1,0 +1,48 @@
+wandb: [wandb.login()] Loaded credentials for https://api.wandb.ai from WANDB_API_KEY.
+wandb: Currently logged in as: paulcho98 to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: setting up run 3d2b3a18
+wandb: Tracking run with wandb version 0.25.0
+wandb: Run data is saved locally in /work/pixeltair_runs/train/sentence/wandb/run-20261225_080739-3d2b3a18
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run sentence
+wandb: ⭐️ View project at https://wandb.ai/wandb-entity/PixelTAIR
+wandb: 🚀 View run at https://wandb.ai/wandb-entity/PixelTAIR/runs/3d2b3a18
+wandb-entity/PixelTAIR/3d2b3a18: 0 lines are there already
+wandb: updating run metadata; uploading summary
+wandb: updating run metadata
+wandb: uploading media/images/validation_images/sa_917718_crop_0_5019_46d400e22873fa1c5cca.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_f745c687165f864e8728.jpg; uploading media/images/validation_images/sa_849543_crop_1_5019_29c995fc8334c37025ad.jpg; uploading media/images/validation_images/sa_930893_crop_2_5019_3937173031acaaf46570.jpg; uploading media/images/validation_images/sa_95836_crop_0_5019_16a7b5c0e2cffeb84974.jpg (+ 5 more)
+wandb: uploading media/images/validation_images/sa_917718_crop_0_5019_46d400e22873fa1c5cca.jpg; uploading media/images/validation_images/sa_978634_crop_2_5019_f745c687165f864e8728.jpg; uploading media/images/validation_images/sa_849543_crop_1_5019_29c995fc8334c37025ad.jpg; uploading media/images/validation_images/sa_930893_crop_2_5019_3937173031acaaf46570.jpg; uploading media/images/validation_images/sa_95836_crop_0_5019_16a7b5c0e2cffeb84974.jpg (+ 3 more)
+wandb: uploading media/images/validation_images/sa_95836_crop_0_5019_16a7b5c0e2cffeb84974.jpg
+wandb: uploading history steps 5019-5020, summary
+wandb: 
+wandb: Run history:
+wandb: memory/card_0_allocated_gib ▅▄▂▂▄▇▄▃▆▂▄▃▁▄▁▄█▅▇▂▂▃▂▇▂█▂▃▄▃▃▅▆▇▃▅▁▃▃▄
+wandb:  memory/card_0_reserved_gib ▁▁▁▁▅▅██████████████████████████████████
+wandb: memory/card_1_allocated_gib ▁▃▁▅▂▃▂▃▂▃▃▃▄▅▃▃▄▃▃▃▃▂▂▃▃▂█▃▃▂▃▂▃▂▃▃▁▂▁▆
+wandb:  memory/card_1_reserved_gib ▁▁▁▃▃▃▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▆▆▆▆▆▆▆▆▆▆▆████████
+wandb:                        part ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:     speed/images_per_second ▂▅▅▂▅▁▅▆▆▇▆▆▇▇▇█▇▃▇▅▆▇▆▆▄▆▆▅▄█▆▇▅▆▃▆▆▆▅▄
+wandb:      speed/seconds_per_step ▅██▅▃▃▁▄▃▂▃▅▁▂▂▂▂▆▂▃▂▂▃▄▁▁▂▂▂▃▃▂▁▁▃▃▂▂▃▃
+wandb:                        step ▁▁▁▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▅▅▆▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇▇███
+wandb:           train/adversarial ▆▆▄▄▃▆▂▇▂▁▄▂▄█▂▄▄▇▃▅▃▄▅▆▃▃▆▇▅▃█▅▅▄▇▅▆▃▅█
+wandb:    train/discriminator_fake ▅▃▅▄▆▃▅▃▃▂▄▄▃▄▂▃▄▅▂▄▆▇▇▅▂▁▄▅▃▄▆▅▇▄▆▃▃▂▄█
+wandb:                         +48 ...
+wandb: 
+wandb: Run summary:
+wandb: memory/card_0_allocated_gib 33.23363
+wandb:  memory/card_0_reserved_gib 36.75977
+wandb: memory/card_1_allocated_gib 16.40071
+wandb:  memory/card_1_reserved_gib 17
+wandb:                        part 1
+wandb:     speed/images_per_second 2.03867
+wandb:      speed/seconds_per_step 7.84827
+wandb:                        step 5000
+wandb:           train/adversarial 0.5202
+wandb:    train/discriminator_fake 0.14456
+wandb:                         +48 ...
+wandb: 
+wandb: 🚀 View run sentence at: https://wandb.ai/wandb-entity/PixelTAIR/runs/3d2b3a18
+wandb: ⭐️ View project at: https://wandb.ai/wandb-entity/PixelTAIR
+wandb: Synced 3 W&B file(s), 168 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /work/pixeltair_runs/train/sentence/wandb/run-20261225_080739-3d2b3a18/logs
+delivered: 5021 lines

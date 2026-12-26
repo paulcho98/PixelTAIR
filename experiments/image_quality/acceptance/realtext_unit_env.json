@@ -1,0 +1,25 @@
+{
+  "manifest": "/work/pixeltair_runs/manifests/realtext.jsonl",
+  "manifest_sha256": "2a638d3f5d79e3822d8c4c7df76556391bc58ab954eeef78a0c11686fca9d607",
+  "images": "/work/DiT4SR/result_val/agentic_v2/headline_qwen3/realtext/hl3__agentctx/final_restored_img",
+  "number_of_images": 847,
+  "metrics": {
+    "psnr": "psnr",
+    "ssim": "ssimc",
+    "lpips": "lpips",
+    "dists": "dists",
+    "niqe": "niqe",
+    "musiq": "musiq",
+    "maniqa": "maniqa",
+    "clipiqa": "clipiqa"
+  },
+  "versions": {
+    "pyiqa": "0.1.14.1",
+    "torch": "2.2.2+cu121",
+    "torchvision": "0.17.2+cu121"
+  },
+  "script_sha256": "01c048387ae16889392012e6dd8d44ece44ed419cd79ccbdc3d43357beb2b7ef",
+  "device": "cuda:0",
+  "tf32": true,
+  "date": "2026-12-25T01:04:03+09:00"
+}

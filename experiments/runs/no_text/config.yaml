@@ -1,0 +1,117 @@
+text:
+  mode: none
+  visibility: all
+  position: false
+  slot: think
+  template: ' "{text}"'
+  global_template: ' The image features the texts {list}.'
+  dilate: 0
+  max_instances: 32
+  instance_dropout: 0.0
+  prompt_dropout: 0.0
+  prompt_device: null
+loss:
+  ocr:
+    ce: 0.0
+    feat: 0.0
+    recognizer: parseq
+    checkpoint: weights/parseq-bb5792a6.pt
+    crop:
+    - 32
+    - 128
+    require_gt_readable: true
+    max_instances: 16
+  perceptual: 3.0
+  haar_weight: 1.0
+  stat_window:
+    size: 16
+    stride: 8
+  adversarial: 0.575
+  discriminator: 0.3
+  low_l1: 3.0
+  lowpass:
+    kernel_size: 13
+    sigma: 3.5
+  ivpm:
+    weight: 0.34
+    lowpass: 2
+  ves: 0.1
+  origin_probability: 0.25
+  keep_heads:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 7
+  - 8
+data:
+  kind: satext
+  exclude_ids: configs/pixeltair/satext_test_ids.txt
+  exclude_ids_sha256: 92298eb980f0626740a4218412771120a4a8b3a04daa854bf0c29f78c985aced
+  degradation: configs/degradation.yaml
+  min_scale: 0.5
+  ivpm:
+    min_region_size: 512
+    max_view_offset: 128
+  batch_size: 1
+  num_workers: 4
+  persistent_workers: true
+  pin_memory: true
+train:
+  init_weights: weights/ScaleSR-LoRA/scalesr_v1.safetensors
+  seed: 123
+  max_steps: 5000
+  save_every: 1000
+  gradient_accumulation_steps: 8
+  gradient_checkpointing: true
+  learning_rate: 0.0001
+  ves_lr_scale: 10
+  discriminator_lr: 5.0e-05
+  warmup_steps: 200
+  betas:
+  - 0.9
+  - 0.999
+  weight_decay: 0.0001
+  epsilon: 1.0e-08
+  max_grad_norm: 1.0
+  ema_decay: 0.998
+  allow_tf32: true
+  distributed_timeout_seconds: 7200
+logging:
+  wandb: true
+  project: PixelTAIR
+  entity: wandb-entity
+  name: no_text
+  offline: false
+validation:
+  every: 250
+  images: null
+  weights: both
+  pictures: 8
+  inputs: weights/pixeltair_validation_inputs.safetensors
+  inputs_sha256: adbde87f10d4f5d863ccbb0bbdcb2291217d6e5706fae6b6223f8278100c1a1e
+paths:
+  base_model: weights/SenseNova-U1.5-8B-MoT
+  train_data: /mnt/sdb/text_restoration/tair_published/sa_text
+  convnextv2_weights: weights/timm_convnextv2_huge.fcmae_ft_in22k_in1k_512/model.safetensors
+  dinov3_weights: weights/dinov3_convnext_large_timm_converted.pth
+  output_dir: /work/pixeltair_runs/train/no_text
+model:
+  prompt: Faithfully restore and enhance the degraded image with high realism and
+    fidelity. Preserve the original content, structure, composition, identity, scene
+    layout, colors, and lighting. Recover natural fine details, realistic textures,
+    clean edges, and clear high-frequency details while reducing blur, noise, compression
+    artifacts, and distortion. Preserve facial identity and natural human features
+    in portraits, and preserve realistic textures and spatial layout in landscapes
+    and natural scenes. Photo-realistic, clean, crisp, and naturally sharp, with balanced
+    contrast and natural color reproduction. No hallucinated details, no unnatural
+    textures, no geometric deformation, and no semantic changes.
+  lora:
+    rank: 64
+    alpha: 64
+    dropout: 0.0
+    target_modules: language_model\.model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)_mot_gen|mlp_mot_gen\.(gate_proj|up_proj|down_proj))
+  ves:
+    hidden_size: 4096
+    hidden: 256
+    bias_init: -2.0

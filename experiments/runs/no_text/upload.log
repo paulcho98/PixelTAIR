@@ -1,0 +1,10 @@
+wandb: [wandb.login()] Loaded credentials for https://api.wandb.ai from WANDB_API_KEY.
+wandb: Currently logged in as: paulcho98 to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
+wandb: setting up run 19cac25e
+wandb: Tracking run with wandb version 0.25.0
+wandb: Run data is saved locally in /work/pixeltair_runs/train/no_text/wandb/run-20261226_085323-19cac25e
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run no_text
+wandb: ⭐️ View project at https://wandb.ai/wandb-entity/PixelTAIR
+wandb: 🚀 View run at https://wandb.ai/wandb-entity/PixelTAIR/runs/19cac25e
+wandb-entity/PixelTAIR/19cac25e: 0 lines are there already

@@ -1,0 +1,4 @@
+2026-12-26 00:00:18 queued: when bind has finished (step-5000), type into pane %130: bash /work/pixeltair_runs/train_here.sh no_text_ocr_loss 2,3
+2026-12-26 08:51:53 bind: launcher and training processes are gone
+2026-12-26 08:51:53 typed into pane %130: bash /work/pixeltair_runs/train_here.sh no_text_ocr_loss 2,3
+2026-12-26 08:52:03 no_text_ocr_loss is running
