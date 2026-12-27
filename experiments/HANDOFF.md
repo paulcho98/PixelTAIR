@@ -1,56 +1,36 @@
-# pixeltair handoff (state updated 2026-12-27 08:50 KST: all six runs finished; five scored on all four test sets; the sixth is being scored)
+# pixeltair handoff (state rewritten 2026-12-27 11:00 KST: STAGE 1 IS COMPLETE: all six runs finished and scored on all four test sets; nothing of this session is running)
 
 Read this first after a cleared session. "State right now" is what to act on; the rest is
 reference. Older, longer states: `tmp/HANDOFF.before_rewrite_2020_26dec.md` (it has the
 full history of how the sixth run was prepared), `..._0900_26dec.md`, `..._2035.md`,
 `..._1255.md`, `..._0250.md`.
 
-## State right now (27 December, 08:50 KST, machine clock)
+## State right now (27 December, 11:00 KST, machine clock)
 
 RUNS (six in all; names and settings in "Names" and "Training plan")
-- FINISHED AND SCORED on all four test sets, Real-Text and SA-Text levels 1 to 3 (final
-  weights; all reported to the
-  user; tables in the "What ... shows" sections below): `bind_ocr_loss` (24 Dec 19:06 to
-  25 Dec 08:05), `sentence` (25 Dec 08:06 to 20:24), `bind` (25 Dec 20:27 to 26 Dec 08:48),
-  `no_text` (26 Dec 08:52 to 19:40), `no_text_ocr_loss` (26 Dec 08:52 to 20:02). Each:
-  5,000 steps, five averaged-weights files, complete W&B record. The resume states of
-  steps 1,000 to 4,000 of the first three were deleted by the user on 26 Dec for disk
-  space (final state kept); the two no-text runs still have theirs (3.9 GB each).
-- FINISHED, BEING SCORED: `sentence_ocr_loss` (the sentence WITH the OCR loss; user's
-  request of 26 Dec for a fair comparison with bind + OCR loss). 26 Dec 20:04 to 27 Dec
-  08:38 on cards 0-3, code copy `train_tree_r20_sentence_ocr_loss`; 5,000 steps, five
-  checkpoints, W&B record complete ("delivered: 5021 lines", run 79a54e14), no error.
-  Validation with the sentence, averaged weights: 40.8 % at step 0, 51.8 % at 1,000,
-  56.3 % at 2,000, 60.5 % at 3,000, 59.2 % at 4,000, 62.7 % at 5,000 (trained weights
-  58.2 %); without text 20.6 % -> 22.5 %. For comparison at the end: `sentence` 48.2 %,
-  `bind` 51.4 %, `bind_ocr_loss` 70.4 %. Its recorded recognizer digest, code digest and
-  starting weights are those of `bind_ocr_loss`. ITS SCORING STARTED 27 Dec 08:43 on card
-  6, detached: `score_run_all_sets.sh sentence_ocr_loss 6 "C0 C1"` (all four test sets,
-  conditions no text and sentence, image quality after each set), log
-  `logs/score_sentence_ocr_loss_all_sets.log`, over when it ends with `CHAIN_END
-  exit=<code>`; expected about 11:15. NOT REPORTED YET: this is the comparison the user
-  asked for (`python3 -I diagnosis/summary_all_sets.py` prints it once the reports exist:
-  the last four paired lines).
-- NO TRAINING RUN IS GOING since 27 Dec 08:38: cards 0-3 are empty. It was the last run of
-  the stage 1 plan (told the user at 08:35; follow-ups named, none decided: a sweep of the
-  OCR-loss weights against the detection drop, repeats with other seeds, a longer run,
-  stage 2, the baselines' images).
+- ALL SIX RUNS ARE FINISHED AND SCORED on all four test sets (Real-Text, SA-Text levels 1
+  to 3; final averaged weights; text scores and image quality; everything reported to the
+  user; tables in the "What ... shows" sections and the CORRECTION section below):
+  `bind_ocr_loss` (24 Dec 19:06 to 25 Dec 08:05), `sentence` (25 Dec 08:06 to 20:24), `bind`
+  (25 Dec 20:27 to 26 Dec 08:48), `no_text` and `no_text_ocr_loss` (26 Dec 08:52 to 19:40
+  and 20:02), `sentence_ocr_loss` (26 Dec 20:04 to 27 Dec 08:38; code copy
+  `train_tree_r20_sentence_ocr_loss`; its recorded recognizer digest, code digest and
+  starting weights are those of `bind_ocr_loss`). Each: 5,000 steps, five averaged-weights
+  files, complete W&B record, no error. The resume states of steps 1,000 to 4,000 of the
+  first three were deleted by the user on 26 Dec; the last three still have theirs (46.8
+  GB in all, deletable by the user).
+- NO JOB OF THIS SESSION IS RUNNING since 27 Dec 10:50 (the last scoring chain ended with
+  `CHAIN_END exit=0`: `logs/score_sentence_ocr_loss_all_sets.log`). It was the last run of
+  the stage 1 plan. Follow-ups named to the user, NONE DECIDED: a sweep of the OCR-loss
+  weights against the detection drop, repeats with other seeds, a longer run, stage 2
+  design, the baselines' restored images.
 - NOTHING IS QUEUED. All queue windows of `session_run` are finished and idle.
 
-TESTING, GOING SINCE 20:06 ON CARD 6, ONE JOB AT A TIME (user's decision of 26 Dec: "start
-the sentence + OCR run first, testing beside it on 6-7"; one job at a time because two at
-once slow the training by up to 20 %): `diagnosis/score_after_no_text_runs.sh 6`, detached,
-log `logs/score_after_no_text_runs.log`. FINISHED on 27 Dec 06:09 with `CHAIN_END exit=0`, ALL REPORTED (27 Dec 08:30). First part:
-Real-Text and SA-Text level 2 for `no_text` and `no_text_ocr_loss`. Second part (22:04 to
-06:09): SA-Text level 1, then level 3, for the released weights and all five
-finished runs (released: no text, sentence, bind, bind shuffled; bind runs: no text, bind,
-bind shuffled; sentence run: no text, sentence; no-text runs: no text, bind), with the
-image quality after each level. About 4.5 hours per level, so until about 07:00 on 27
-Dec. Over when the log ends with `CHAIN_END exit=<code>` (0 = all done; otherwise the
-failed step is in the log; it can be started again and skips what exists). The chain and
-its children run at CPU priority nice 10 since 22:05 (results unaffected). NEVER EDIT that
-script, `score_trained.sh`, `score_released.sh` or `score_iqa_unit.sh` while it runs (see
-Gotchas).
+SCORING DONE (for the record): 26 Dec 20:06 to 27 Dec 06:09, `score_after_no_text_runs.sh`
+(the two no-text runs on the two main sets, then SA-Text levels 1 and 3 for the released
+weights and five runs); 27 Dec 08:43 to 10:50, `score_run_all_sets.sh sentence_ocr_loss 6
+"C0 C1"`. Both on card 6, one job at a time. `python3 -I diagnosis/summary_all_sets.py`
+prints the whole F1 table (six runs and released, four sets) and the paired differences.
 
 HOW THE SIXTH RUN WAS PREPARED (26 Dec, 11:00 to 14:30; details in the older state file):
 an Opus implementer added the config, tests, the GPU smoke cell and docs WITHOUT touching
@@ -96,6 +76,16 @@ CARDS (user's rulings): 0-3 the training runs; 4-5 the user's other session "oth
 an hour into `/work/tair-agent-runs`); 6-7 this session, for scoring and
 short jobs. Check `nvidia-smi` before every use; the machine is shared. Never edit
 `train_tree_r20` or `train_tree_r20_sentence_ocr_loss`.
+CARDS 0 AND 1 ARE IN USE SINCE 27 DEC 09:58 by that other session (see CARD 7 below): two
+OSEDiff training runs of 5,000 steps (baseline on card 0, with the OCR loss on card 1,
+about 36 GB each, about 8 s per step, expected end about 21:00 to 21:30 on 27 Dec). By
+its message the user gave the go-ahead in its session; this session did not verify that
+and has no say over cards 0-3. THEY CANNOT BE RESUMED IF STOPPED: do not stop them and do
+not start anything on cards 0 and 1; if a card is needed, ask the user. Logs:
+`phase1/logs/osediff_full_baseline.log` and `osediff_full_ocr_loss.log` (last line
+`PHASE1_OSEDIFF_FULL_<CELL>_DONE exit=<code>`). Its handoff: `phase1/HANDOFF_PHASE1.md`;
+its results: `phase1/REPORT.md`. Cards 2 and 3 are free. Scoring here beside those runs:
+one job at a time, at low CPU priority (the image-quality scorer takes 17 cores).
 CARD 7 IS SHARED SINCE 26 DEC 22:15 with another session of the user, "PixelTAIR Phase-1
 diagnostics and OSEDiff 2x2 setup" (it asked by message; this session agreed): it runs
 short inference jobs on card 7, one at a time, from about 01:00 on 27 Dec, works in the
@@ -122,28 +112,18 @@ scoring, the reports that exist, cards, disk) and tell the user where things sta
 woken at an event, run in the background `bash diagnosis/wait_for_events.sh chain_end`
 and `bash diagnosis/wait_for_events.sh run_end` (read-only; they also fire when the disk
 drops below 30 GB). Then the new session should:
-1. CHECK THE TESTING CHAIN (`logs/score_after_no_text_runs.log`; expected end about 07:00
-   on 27 Dec) and REPORT LEVELS 1 AND 3 to the user, which nobody has done yet: for each
-   level the table "trained weights x test condition" as in "What the two no-text runs
-   show", and whether the ranking of level 2 holds at the weaker (level 1) and stronger
-   (level 3) degradation. Reports: `eval/satext_lv1|satext_lv3/effects.md` (released
-   weights), `trained_scores/<run>/step-5000/eval/satext_lv1|satext_lv3/effects.md`, image
-   quality in `iqa_unit/<weights>/satext_lv1|satext_lv3/`. Paired differences: copy
-   `diagnosis/paired_differences_no_text_runs.py` and change `sets` (quick scripts,
-   outside the reviewed harness; they reproduce the reported scores). Add the numbers to
-   this file.
-2. REPORT THE SCORES OF `sentence_ocr_loss` when its scoring has ended (see RUNS): against
-   `bind_ocr_loss` (72.3 on Real-Text; 60.9, 61.8, 58.3 on SA-Text levels 1 to 3, with
-   bind), against `sentence` (58.8; 43.0, 40.4, 36.2 with the sentence) and
-   `no_text_ocr_loss` without text, with the paired differences, the detection F1 without
-   text, and its image-quality rows; add them to this file.
+1. NOTHING IS OWED on the runs or the scoring. Tell the user where things stand and ask
+   what comes next (see "Open decisions for the user"); start nothing on your own.
+2. Still open in the records: the image-quality rows of SA-Text levels 1 and 3 are in
+   `iqa_unit/<weights>/satext_lv1|satext_lv3/` but not tabulated in this file; the
+   explainer page has no table for levels 1 and 3.
 3. KEEP THE RECORDS IN STEP after each of these: the explainer page (artifact slug
    private-page-id with edit_version, and the same edit in
    `figures/explainer_page/index.html`; since 20:15 on 26 Dec it says five runs finished,
-   the sixth running; since 22:07 with the scores of all five finished runs on the two
-   main sets), and the public GitHub repository (see GITHUB above; last push 26 Dec
-   22:08, with this file and the no-text runs' scores; the user said "okay" on 26 Dec to
-   updating it as results arrive).
+   the sixth running; since 11:00 on 27 Dec all six finished, the correction on the OCR
+   loss without text, and the sentence-against-bind comparison), and the public GitHub
+   repository (see GITHUB above; last push 27 Dec 11:00 with all of this; the user said
+   "okay" on 26 Dec to updating it as results arrive).
 4. THE BASELINES' EXACT IMAGE-QUALITY NUMBERS (the user wants them): their restored images
    are not on this machine. The evaluation suite's registry
    (`/work/TAIR_eval/TESTR/adet/data/builtin.py`) names them on the lab
@@ -159,7 +139,7 @@ drops below 30 GB). Then the new session should:
 5. Commit and push only when the user asks (see GITHUB above: updates of the public
    repository are asked for).
 
-DISK: 57 GB free on /mnt/nvme1n1 at 08:45 on 27 Dec (nothing large is planned any more;
+DISK: 51 GB free on /mnt/nvme1n1 at 10:50 on 27 Dec (this session plans nothing more;
 the resume states of steps 1,000 to 4,000 of `no_text`, `no_text_ocr_loss` and
 `sentence_ocr_loss`, 46.8 GB, can be deleted by the user if space is needed). Before:
 110 GB at 22:03 on 26 Dec (root disk 2.4 GB: the runs do not
@@ -465,6 +445,51 @@ and -7.9, -15.2, -19.0, -20.8 (`bind_ocr_loss`). With bind and the OCR loss the 
 score barely falls with the degradation (60.9, 61.8, 58.3): the model writes what it is
 given. Image quality per level: `iqa_unit/<weights>/satext_lv1|satext_lv3/`, not tabulated
 here yet. REPORTED to the user on 27 Dec 08:30.
+
+## What the sentence run WITH the OCR loss shows (the comparison the user asked for; one run)
+
+TESTR end-to-end F1 without lexicon, final averaged weights (reports in
+`trained_scores/sentence_ocr_loss/step-5000/eval/<set>/effects.md`; scored 27 Dec from
+08:43 to 10:50; all four sets reported to the user by 11:00):
+
+| with its own text input | Real-Text | SA-Text level 1 | level 2 | level 3 |
+|---|---|---|---|---|
+| released, sentence | 56.4 | 39.0 | 36.7 | 31.0 |
+| `sentence` | 58.8 | 43.0 | 40.4 | 36.2 |
+| `sentence_ocr_loss` | 64.9 | 53.9 | 51.7 | 45.4 |
+| `bind` | 63.4 | 45.9 | 43.4 | 39.4 |
+| `bind_ocr_loss` | 72.3 | 60.9 | 61.8 | 58.3 |
+
+PAIRED DIFFERENCES (Real-Text, level 1, level 2; level 3 in the last bullet), 95 % intervals:
+- the OCR loss on the sentence (`sentence_ocr_loss` minus `sentence`, with the sentence):
+  +6.2 [3.3, 9.1], +11.0 [9.1, 13.0], +11.4 [9.3, 13.3]. On bind it was +8.9, +15.0, +18.4.
+- BIND + OCR LOSS STAYS AHEAD OF SENTENCE + OCR LOSS: +7.4 [5.0, 10.0], +6.9 [5.1, 8.8],
+  +10.0 [8.0, 12.1]. Without the OCR loss bind was ahead by +4.6, +3.0, +3.0: the loss
+  widens the gap.
+- WORDS READ EXACTLY / DETECTIONS, with the sentence: Real-Text released 1,059 / 1,899,
+  `sentence` 1,089 / 1,848, `sentence_ocr_loss` 1,231 / 1,934 (`bind_ocr_loss` with bind
+  1,343 / 1,856); SA-Text level 2: 739 / 1,826, 814 / 1,827, 1,103 / 2,059 (1,281 / 1,942).
+  So the gain is words read, as for bind.
+- without text it behaves like every run with the OCR loss: F1 54.2, 34.6, 30.3 through
+  fewer detections (829 reads of 1,203 detections on Real-Text), detection F1 68.8, 54.3,
+  49.1 (-6.7, -14.4, -17.5 against released); against `no_text_ocr_loss` -0.6, +0.7, -0.7.
+OTHER (Real-Text / level 2, with the sentence): ABCNet v2 64.4 / 51.1; recognizer on the
+annotated boxes 81.6 % / 61.3 % (`bind_ocr_loss` 89.2 / 69.6); image outside the text
+boxes against the no-text output 39.0 / 34.9 dB (`sentence` 39.5 / 37.3). Image quality,
+PSNR SSIM LPIPS DISTS NIQE MANIQA MUSIQ CLIPIQA: Real-Text no text 25.39 0.7989 0.2808
+0.2238 6.824 0.4743 62.38 0.6194, sentence 25.41 0.8020 0.2703 0.2184 6.725 0.4699 62.21
+0.6194; level 2 no text 21.70 0.6050 0.2474 0.1582 4.429 0.5118 72.00 0.6410, sentence
+21.70 0.6070 0.2406 0.1553 4.411 0.5111 72.22 0.6422.
+- LEVEL 3: the OCR loss on the sentence +9.2 [7.3, 11.0]; bind + OCR loss ahead of sentence
+  + OCR loss by +12.9 [10.8, 15.1]; without text F1 24.1, detection F1 38.9 (-18.8 against
+  released). Words read / detections with the sentence: level 1 `sentence` 849 / 1,747,
+  `sentence_ocr_loss` 1,128 / 1,976 (`bind_ocr_loss` with bind 1,255 / 1,916); level 3:
+  719 / 1,764, 993 / 2,171 (1,214 / 1,961). Image quality on levels 1 and 3:
+  `iqa_unit/sentence_ocr_loss_step_5000/`.
+READING: the OCR loss lifts the sentence form by 6 to 11 points of real reads, but bind
+with the OCR loss stays 7 to 13 points ahead on all four sets, and its lead grows with the
+degradation (7.4, 6.9, 10.0, 12.9). One seed each; the
+intervals exclude zero, the run-to-run spread is unknown.
 
 ## The evaluation scripts (full paths)
 
