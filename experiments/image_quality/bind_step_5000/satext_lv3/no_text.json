@@ -1,0 +1,27 @@
+{
+  "manifest": "/work/pixeltair_runs/manifests/satext_test_lv3.jsonl",
+  "manifest_sha256": "09adb0dd04c12e7fde2f5949fff612928fd0471ce0b2f3bdad47280d407cd21d",
+  "images": "/work/pixeltair_runs/trained_scores/bind/step-5000/oracle/satext_lv3/C0",
+  "number_of_images": 1000,
+  "metrics": {
+    "psnr": "psnr",
+    "ssim": "ssimc",
+    "lpips": "lpips",
+    "dists": "dists",
+    "niqe": "niqe",
+    "musiq": "musiq",
+    "maniqa": "maniqa",
+    "clipiqa": "clipiqa"
+  },
+  "versions": {
+    "pyiqa": "0.1.14.1",
+    "torch": "2.6.0+cu124",
+    "torchvision": "0.21.0+cu124"
+  },
+  "script_sha256": "16218b990add319758d41654bd8d7500a01f2ac81be66d594a966f7f1ba73bb3",
+  "device": "cuda:0",
+  "card": "NVIDIA RTX 5880 Ada Generation",
+  "tf32_matrix_products": true,
+  "tf32_convolutions": true,
+  "date": "2026-12-27T05:39:33+09:00"
+}
