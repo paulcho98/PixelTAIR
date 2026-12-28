@@ -1,4 +1,10 @@
-"""The real trainer on the miniature model, with small random loss networks. Also run by accelerate."""
+"""The real trainer on the miniature model, with small random loss networks. Also run by accelerate.
+
+    torch.distributed.run ... tiny_training.py CONFIG [smoke | other_instances]
+
+smoke: the whole GPU smoke of a phase 2 cell. other_instances: a fault, the model is given the
+instances in reverse order, which the recorder has to notice.
+"""
 
 import os
 import sys
@@ -13,6 +19,7 @@ from forward import narrow_decoder
 from omegaconf import OmegaConf
 from recording import check_interventions, recorded
 from torch import nn
+from torch.nn.parallel import DistributedDataParallel
 
 import scalesr.losses.discriminator
 import scalesr.losses.perceptual
@@ -56,10 +63,38 @@ def run(config, resume=False, keep=False):
     return record
 
 
-if __name__ == "__main__":
-    settings = OmegaConf.load(sys.argv[1])
+class CopyingDDP(DistributedDataParallel):
+    """Inputs are treated as on a card: DDP then rebuilds the lists and dictionaries among them."""
+
+    def __init__(self, *args, **options):
+        super().__init__(*args, **options)
+        self.device_ids = [0]  # of the device type of the model, here the CPU
+
+
+def in_one_of_several_processes(settings, mode=None):
+    """What a process of torch.distributed.run does."""
+    torch.nn.parallel.DistributedDataParallel = CopyingDDP  # where accelerate looks it up
+    if mode == "smoke":
+        import gpu_training
+
+        small_networks()
+        gpu_training.check_split = lambda dataset, digest: None
+        gpu_training.smoke(settings, "cpu", resumable=False)
+        return
+    if mode == "other_instances":
+        predict = scalesr.trainer.predict
+
+        def reversed_instances(model, ids, lq, hq, instances):
+            return predict(model, ids, lq, hq, [items[::-1] for items in instances])
+
+        scalesr.trainer.predict = reversed_instances
     result = run(settings, keep=True)
+    assert result.copied, "the instances were not copied: this is not the layout of the cards"
     check_interventions(settings, result)
     values = {name: getattr(result, name) for name in ("batches", "supervised", "steps")}
     values["sync"] = [entry["sync"] for entry in result.micro]
     torch.save(values, f"{sys.argv[1]}.{os.environ['RANK']}.pt")
+
+
+if __name__ == "__main__":
+    in_one_of_several_processes(OmegaConf.load(sys.argv[1]), *sys.argv[2:])

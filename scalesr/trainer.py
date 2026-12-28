@@ -25,11 +25,11 @@ from scalesr.checkpoint import (
 from scalesr.data.dataset import TrainingDataset, loader_seeds
 from scalesr.data.satext import SATextDataset, collate_instances
 from scalesr.experiment import check_resume, experiment
-from scalesr.instances import drop_instances
-from scalesr.logbook import REPORTS, Logbook, Window, check_logging
+from scalesr.instances import CELL, drop_instances, select_instances
+from scalesr.logbook import REPORTS, Audit, Logbook, Window, check_logging
 from scalesr.losses.discriminator import HaarDiscriminator
 from scalesr.losses.objectives import discriminator_losses, generator_losses
-from scalesr.losses.ocr import OCRLoss, load_recognizer
+from scalesr.losses.ocr import Gate, OCRLoss, load_recognizer
 from scalesr.losses.perceptual import HaarDISTS
 from scalesr.models.training import (
     initialise_weights,
@@ -60,6 +60,18 @@ def require_finite(accelerator, loss, name):
     invalid = (~torch.isfinite(loss.detach())).to(torch.int32)
     if accelerator.reduce(invalid, reduction="sum").item():
         raise FloatingPointError(f"Non-finite {name} loss on one or more ranks")
+
+
+def places(annotations, chosen):
+    """Per image, the positions of the chosen instances in its annotations: the very same objects."""
+    known = [{id(item): n for n, item in enumerate(items)} for items in annotations]
+    return [[numbers[id(item)] for item in items] for numbers, items in zip(known, chosen, strict=True)]
+
+
+def hinted_instances(kept, config, size):
+    """What the model is conditioned on: the selection of TextConditioner, on the same grid."""
+    grid = tuple(length // CELL for length in size)
+    return [[item for item, _ in select_instances(items, config, grid)] for items in kept]
 
 
 def training_dataset(config):
@@ -200,6 +212,10 @@ def train(config, resume=False):
         step = state["step"]
         generator.manual_seed(config.train.seed + step * 1000003 + 4096)
         restore_random_state(resumed_rank["rng"])
+    # What was hinted and supervised, by every process.
+    audit = None
+    if ocr is not None:
+        audit = Audit(output, accelerator.process_index, logger, step if resume else None)
     # Reports, on the main process only. They read the training and leave no trace in it.
     logbook = validation = window = None
     cards = [accelerator.device] if prompt_card is None else [accelerator.device, prompt_card]
@@ -255,8 +271,28 @@ def train(config, resume=False):
                 prediction, auxiliary = predict(model, input_ids, lq, hq, instances)
                 extra, counts = {}, {}
                 if ocr is not None:
+                    kept = [[] for _ in lq] if instances is None else instances
+                    hinted = hinted_instances(kept, config.text, lq.shape[-2:])
+                    gate = Gate(
+                        config.loss.ocr.gate,
+                        places(batch["instances"], hinted),
+                        random.Random(origin_seed + 999989999),
+                    )
                     rng = random.Random(origin_seed + 888878888)
-                    extra, counts = ocr(prediction, hq, batch["instances"], rng)
+                    extra, counts = ocr(prediction, hq, batch["instances"], rng, gate)
+                    audit.append(
+                        {
+                            "step": step + 1,
+                            "micro_batch": batch_index,
+                            "rank": accelerator.process_index,
+                            "ids": batch["id"],
+                            "kept": places(batch["instances"], kept),
+                            "hinted": gate.hinted,
+                            "common": gate.common,
+                            "supervised": gate.supervised,
+                            "eligible": gate.eligible,
+                        }
+                    )
                 with frozen(discriminator):
                     total, items = generator_losses(
                         prediction,

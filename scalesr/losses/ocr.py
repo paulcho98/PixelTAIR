@@ -178,6 +178,44 @@ def load_recognizer(checkpoint, device):
     return Recognizer(model.to(device))
 
 
+class Gate:
+    """Chooses, per image, the supervised instances out of the common OCR set, and keeps the record.
+
+    The common set E is what OCRLoss supervises without a gate. It does not depend on the gate.
+        all: E
+        hinted: the instances of E that the model is conditioned on
+        random_matched: as many instances of E, drawn with rng whichever of them are hinted
+    hinted holds, per image, the positions in its list of annotations of the instances that the model
+    is conditioned on; common and supervised are given in the same way, eligible is the number of
+    instances before the cap.
+    """
+
+    def __init__(self, name, hinted, rng):
+        self.name, self.hinted, self.rng = name, hinted, rng
+
+    def __call__(self, eligible, common):
+        """The supervised ones of common; both are lists of (image, position)."""
+        images = range(len(self.hinted))
+        self.eligible = [sum(image == n for image, _ in eligible) for n in images]
+        self.common = [[place for image, place in common if image == n] for n in images]
+        self.guided = [
+            [place for place in places if place in hinted]
+            for places, hinted in zip(self.common, self.hinted)
+        ]
+        if self.name == "all":
+            self.supervised = self.common
+        elif self.name == "hinted":
+            self.supervised = self.guided
+        elif self.name == "random_matched":
+            self.supervised = [
+                sorted(self.rng.sample(places, len(guided)))
+                for places, guided in zip(self.common, self.guided)
+            ]
+        else:
+            raise ValueError(f"Unknown loss.ocr.gate: {self.name}")
+        return {(n, place) for n in images for place in self.supervised[n]}
+
+
 class OCRLoss:
     def __init__(self, config, recognizer):
         self.config = config
@@ -200,20 +238,22 @@ class OCRLoss:
             kept.extend(numbers)
         return kept
 
-    def __call__(self, prediction, target, instances, rng):
-        """Weighted loss terms, and the eligible and the supervised instance counts.
+    def __call__(self, prediction, target, instances, rng, gate=None):
+        """Weighted loss terms, and the instance counts: eligible, after the cap, hinted, supervised.
 
         A term is the sum over the supervised instances divided by the number of images, so that an
         instance weighs the same whatever else is in its micro-batch, on its rank or in the step.
+        Without a gate every instance after the cap is supervised, whatever loss.ocr.gate says.
         """
         if len(instances) != len(prediction):
             raise ValueError("Expected one list of instances per image")
-        polygons, texts = [], []
+        polygons, texts, places = [], [], []
         for index, items in enumerate(instances):
-            for item in items:
+            for place, item in enumerate(items):
                 if self.usable(item):
                     polygons.append((index, item["polygon"]))
                     texts.append(item["text"])
+                    places.append((index, place))
         size = tuple(self.config["crop"])
         with torch.no_grad():
             real = rectified_crops(target, polygons, size)
@@ -221,17 +261,24 @@ class OCRLoss:
             if self.config["require_gt_readable"] and texts:
                 read = self.recognizer.read(real)
                 keep = [n for n in keep if read[n] == texts[n]]
-            eligible = len(keep)
+            eligible = [places[n] for n in keep]
             keep = [keep[n] for n in self.limit([polygons[n] for n in keep], rng)]
+            common = [places[n] for n in keep]
+            if gate is not None:
+                supervised = gate(eligible, common)
+                keep = [n for n in keep if places[n] in supervised]
             real = real[torch.tensor(keep, dtype=torch.long, device=real.device)]
             polygons, texts = [polygons[n] for n in keep], [texts[n] for n in keep]
         items = {
             f"ocr_{name}": prediction.new_zeros((), dtype=torch.float32) for name in ("ce", "feat")
         }
         counts = {
-            "ocr_eligible": torch.tensor(float(eligible)),
+            "ocr_eligible": torch.tensor(float(len(eligible))),
+            "ocr_set": torch.tensor(float(len(common))),
             "ocr_count": torch.tensor(float(len(texts))),
         }
+        if gate is not None:
+            counts["ocr_hinted"] = torch.tensor(float(sum(map(len, gate.guided))))
         if not texts:
             return items, counts
         images = len(prediction)

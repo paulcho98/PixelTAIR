@@ -1,7 +1,11 @@
 """Watches the real trainer: do text and OCR loss reach its forward and its backward pass?"""
 
 import contextlib
+import json
+import math
+import os
 import re
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,9 +13,12 @@ import torch
 from accelerate.state import GradientState
 from checks import reach
 from safetensors.torch import load_file
+from torch.nn.parallel import DistributedDataParallel
 
 import scalesr.trainer
 from scalesr.instances import select_instances
+from scalesr.losses import ocr as ocr_module
+from scalesr.models import text as text_module
 from scalesr.models.weights import weight_state
 
 GENERATOR_TERMS = ("perceptual", "adversarial", "low_l1", "ivpm", "ves", "ocr_ce", "ocr_feat")
@@ -27,6 +34,25 @@ def gradient_of(value, source):
     return torch.autograd.grad(value, source, retain_graph=True, allow_unused=True)[0]
 
 
+def positions(annotations, chosen, copied=False):
+    """Per image, where the chosen objects are among its annotations; None for a foreign one.
+
+    copied: the chosen instances went through DistributedDataParallel, which rebuilds every list and
+    dictionary on its way to a card, but passes on what it finds in them. A copy then has the very
+    polygon array of its annotation, which no other annotation has, however alike the two are.
+    """
+
+    def same(own, one):
+        if copied:
+            return own["polygon"] is one["polygon"] and own["text"] == one["text"]
+        return own is one
+
+    return [
+        [next((n for n, own in enumerate(items) if same(own, one)), None) for one in some]
+        for items, some in zip(annotations, chosen, strict=True)
+    ]
+
+
 @contextlib.contextmanager
 def recorded(config, keep=False):
     """Patch scalesr.trainer for one run and yield what its training steps did.
@@ -37,12 +63,21 @@ def recorded(config, keep=False):
         reach: per layer, what checks.reach measured by running that layer as SLR runs it here,
             with these inputs, in this gradient and module mode (branch only)
         attention: per layer, the gradient norm at the instance values in the real backward
+        encoded: the token ids that the understanding branch encoded are those of the instances
+            that select_instances keeps of the given ones, in this order (branch only)
     micro: per micro-batch of the generator
         sync: whether the gradients were synchronised
         ocr: per call of the OCR loss, its terms, which of them require a gradient, and its counts
         derivatives: d total / d term for every generator term (None: not connected)
         parts, whole: gradient norms at the prediction of each OCR term and of all terms together
         errors: per backward, the distance of the gradient that arrived to that of all terms
+        losses: every term and the total
+    guidance: per micro-batch with OCR loss and image, positions in its list of annotations
+        kept: the instances that were given to the model
+        hinted: those of them that conditioned the generator
+        supervised: those whose crops were cut out of the output
+    times: when each optimizer step of the generator began
+    copied: whether the instances reach the model as copies, see positions()
     start: LoRA and VES immediately before the first step.
     given, batches, supervised, steps: with keep, the target images and instances that entered the
         backbone model, the inputs of predict, the instances given to the OCR
@@ -50,8 +85,10 @@ def recorded(config, keep=False):
     """
     trainer = scalesr.trainer
     lists = ("forwards", "micro", "given", "batches", "supervised", "steps", "norms")
-    record = SimpleNamespace(model=None, start=None, **{name: [] for name in lists})
-    calls, given, images = [], [], []
+    lists += ("guidance", "times")
+    record = SimpleNamespace(model=None, start=None, copied=False, **{name: [] for name in lists})
+    calls, given, images, conditioned, encoded = [], [], [], [], []
+    encode = text_module.encode_branches
     names = ("training_model", "optimizers", "predict", "generator_losses", "OCRLoss")
     original = {name: getattr(trainer, name) for name in names}
 
@@ -77,6 +114,8 @@ def recorded(config, keep=False):
             if not torch.is_grad_enabled():  # a validation, not a micro-batch
                 return
             given[:] = [options.get("instances")]
+            conditioned.clear()
+            encoded.clear()
             if keep:
                 record.given.append((options["target"].cpu(), given[0]))
 
@@ -93,6 +132,7 @@ def recorded(config, keep=False):
             if given[0] is not None:
                 text = base.conditioner.config
                 selected = [select_instances(items, text, grid) for items in given[0]]
+            conditioned[:] = [[item for item, _ in items] for items in selected]
             if config.text.mode == "global_seq":
                 sizes = [
                     len(base.conditioner.global_tokens([item for item, _ in items])) - length
@@ -102,7 +142,9 @@ def recorded(config, keep=False):
                 entry["expected"] = sum(sizes)
             else:
                 counted = base.conditioner.instance_tokens if any(selected) else None
-                entry["expected"] = sum(len(counted(i)) for items in selected for i, _ in items)
+                wanted = [counted(item) for items in selected for item, _ in items]
+                entry["expected"] = sum(map(len, wanted))
+                entry["encoded"] = encoded == wanted
             if entry["keys"]:
                 if config.text.mode == "branch":
                     entry["reach"] = reach(base, args, options, selected, length)
@@ -120,6 +162,7 @@ def recorded(config, keep=False):
         named = [(name, p) for name, p in model.named_parameters() if p.requires_grad]
 
         def before(*unused):
+            record.times.append(time.perf_counter())
             lora = [p.grad.float() for name, p in named if "lora_" in name]
             record.norms.append(sum(grad.square().sum().item() for grad in lora) ** 0.5)
             if keep:
@@ -129,6 +172,7 @@ def recorded(config, keep=False):
         return result
 
     def predict(model, ids, lq, hq, instances=None):
+        record.copied = isinstance(model, DistributedDataParallel) and bool(model.device_ids)
         if keep:
             record.batches.append((lq.cpu(), hq.cpu(), instances))
         images[:] = [original["predict"](model, ids, lq, hq, instances), hq]
@@ -140,6 +184,7 @@ def recorded(config, keep=False):
         entry = {"sync": GradientState().sync_gradients, "ocr": list(calls), "errors": []}
         calls.clear()
         record.micro.append(entry)
+        entry["losses"] = {**{n: term.item() for n, term in items.items()}, "total": total.item()}
         entry["derivatives"] = {}
         for name, term in items.items():
             entry["derivatives"][name] = None
@@ -163,9 +208,30 @@ def recorded(config, keep=False):
 
     class OCRLoss(original["OCRLoss"]):
         def __call__(self, *args):
-            items, counts = super().__call__(*args)
+            annotations, crops, cut = args[2], [[] for _ in args[2]], ocr_module.rectified_crops
+
+            def watched(source, polygons, *rest):
+                if source is args[0]:
+                    for index, polygon in polygons:
+                        crops[index].append(polygon)
+                return cut(source, polygons, *rest)
+
+            ocr_module.rectified_crops = watched
+            try:
+                items, counts = super().__call__(*args)
+            finally:
+                ocr_module.rectified_crops = cut
+            nothing = [[] for _ in annotations]
+            outlines = [[item["polygon"] for item in items] for items in annotations]
+            record.guidance.append(
+                {
+                    "kept": positions(annotations, given[0] or nothing, record.copied),
+                    "hinted": positions(annotations, conditioned or nothing, record.copied),
+                    "supervised": positions(outlines, crops),
+                }
+            )
             if keep:
-                record.supervised.append(args[2])
+                record.supervised.append(annotations)
             connected = [name for name, term in items.items() if term.requires_grad]
             values = {name: value.item() for name, value in {**items, **counts}.items()}
             # The output of this micro-batch against its high-quality images.
@@ -173,12 +239,18 @@ def recorded(config, keep=False):
             calls.append({**values, "connected": connected, "right images": right})
             return items, counts
 
+    def encode_branches(model, cache, attach, token_ids):
+        encoded[:] = token_ids
+        return encode(model, cache, attach, token_ids)
+
     patches = (training_model, optimizers, predict, generator_losses, OCRLoss)
     try:
+        text_module.encode_branches = encode_branches
         for name, value in zip(names, patches):
             setattr(trainer, name, value)
         yield record
     finally:
+        text_module.encode_branches = encode
         for name, value in original.items():
             setattr(trainer, name, value)
 
@@ -196,6 +268,45 @@ def check_interventions(config, record):
         total = sum(step.get(name, 0) for name in GENERATOR_TERMS)
         assert abs(total - step["generator_total"]) <= 1e-4 * total, "the total misses a logged term"
     check_ocr(config, record.micro, steps)
+    check_finite(record)
+    check_audit(config, record)
+
+
+def check_finite(record):
+    for number, entry in enumerate(record.micro):
+        values = [*entry["losses"].values(), *entry["parts"].values(), *entry["errors"], entry["whole"]]
+        assert all(map(math.isfinite, values)), f"micro-batch {number} is not finite: {entry}"
+    assert all(map(math.isfinite, record.norms)), f"gradients are not finite: {record.norms}"
+
+
+def check_audit(config, record):
+    """OUTPUT/ocr_audit of this process against what the model was given and what was cut out."""
+    output, limit = Path(config.paths.output_dir), config.loss.ocr.max_instances
+    if config.loss.ocr.ce == config.loss.ocr.feat == 0:
+        assert not (output / "ocr_audit").exists(), "an OCR audit without an OCR loss"
+        return
+    rank, step = int(os.environ.get("RANK", 0)), 1
+    lines = (output / f"ocr_audit/rank-{rank}.jsonl").read_text().splitlines()
+    assert len(lines) == len(record.guidance) == len(record.micro), "not one audit line per micro-batch"
+    for line, seen, entry in zip(map(json.loads, lines), record.guidance, record.micro):
+        assert (line["step"], line["rank"]) == (step, rank), f"the audit has a wrong step or rank: {line}"
+        step += entry["sync"]
+        for name, found in seen.items():
+            assert line[name] == found, f"the audit does not show what was {name}: {line}, {found}"
+        guided = [
+            [n for n in common if n in hinted] for common, hinted in zip(line["common"], line["hinted"])
+        ]
+        for common, supervised, few in zip(line["common"], line["supervised"], guided, strict=True):
+            right = {
+                "all": supervised == common,
+                "hinted": supervised == few,
+                "random_matched": len(supervised) == len(few) and set(supervised) <= set(common),
+            }
+            assert right[config.loss.ocr.gate], f"not the gate {config.loss.ocr.gate}: {line}"
+        assert [len(items) for items in line["common"]] == [min(n, limit) for n in line["eligible"]]
+        counts = [sum(map(len, items)) for items in (line["common"], guided, line["supervised"])]
+        logged = [entry["ocr"][0][f"ocr_{name}"] for name in ("eligible", "set", "hinted", "count")]
+        assert logged == [sum(line["eligible"]), *counts], f"the counts are not those of {line}: {logged}"
 
 
 def check_text(config, forwards):
@@ -207,6 +318,7 @@ def check_text(config, forwards):
     assert any(f["keys"] for f in forwards), "no text key ever reached the backbone in training"
     for entry in forwards:
         assert entry["keys"] == entry["expected"], "not the keys of the instances given to the model"
+        assert entry.get("encoded", True), "the encoded tokens are not those of the hinted instances"
         if not entry["keys"]:
             continue
         assert min(entry["attention"]) > 0, "attention did not use the text keys in training"

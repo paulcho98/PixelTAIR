@@ -1,0 +1,194 @@
+{
+  "prompt": "The image features the texts \"A\", \"B\". <automatic tags>, ,",
+  "prompt_without_an_eligible_word": "<automatic tags>, ,",
+  "test_sets": {
+    "realtext": {
+      "prompts_sha256": "31fd7dfb1667cd3c67d3202160b1bfc7e28edba06cba8229749ac51525256718",
+      "manifest": "/work/pixeltair_runs/manifests/realtext.jsonl",
+      "manifest_sha256": "2a638d3f5d79e3822d8c4c7df76556391bc58ab954eeef78a0c11686fca9d607",
+      "tags_from": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/realtext/restorations/osediff_released/osediff/images.jsonl",
+      "tags_from_sha256": "078be90ef17f0493b1f024cdea349ce23d3d359a1cab6a51d236850121d0bc85",
+      "compared_with_scalesr": {
+        "released ScaleSR weights": {
+          "folder": "/work/pixeltair_runs/oracle/realtext/C1",
+          "images_compared": 847
+        },
+        "trained with the sentence": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence/step-5000/oracle/realtext/C1",
+          "images_compared": 847
+        },
+        "trained with the sentence and the OCR loss": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence_ocr_loss/step-5000/oracle/realtext/C1",
+          "images_compared": 847
+        }
+      },
+      "statistics": {
+        "images": 847,
+        "images_with_a_sentence": 847,
+        "images_with_tags_only": 0,
+        "ground_truth_words": 1857,
+        "words_in_sentences": 1857,
+        "words_not_eligible": 0,
+        "clip_tokens_with_sentence": {
+          "median": 21,
+          "largest": 126
+        },
+        "clip_tokens_tags_only": {
+          "median": 9,
+          "largest": 32
+        },
+        "images_longer_than_77_tokens": 1,
+        "images_that_lose_a_tag": 1,
+        "images_that_lose_every_tag": 1,
+        "images_without_any_tag": 100,
+        "tags": 2525,
+        "tags_cut": 5,
+        "images_that_lose_part_of_the_sentence": 1,
+        "words_cut": 11,
+        "images_of_the_saved_run_that_lose_a_tag": 0,
+        "words_with_a_capital_letter": 825
+      }
+    },
+    "satext_lv1": {
+      "prompts_sha256": "53be6b7eb499bb85c5ae3c4bc94d21325a27fb2deeae1d31a16419f49c983e43",
+      "manifest": "/work/pixeltair_runs/manifests/satext_test_lv1.jsonl",
+      "manifest_sha256": "c70aa8b164981b878050634f6d9b307848dd9c56e0db691b7bcce0f311e3df02",
+      "tags_from": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/satext_lv1/restorations/osediff_released/osediff/images.jsonl",
+      "tags_from_sha256": "c3f193069bcbe80de94ecc77548b8e246bc3d3b5212acdd4c62dbfef73645925",
+      "compared_with_scalesr": {
+        "released ScaleSR weights": {
+          "folder": "/work/pixeltair_runs/oracle/satext_lv1/C1",
+          "images_compared": 1000
+        },
+        "trained with the sentence": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence/step-5000/oracle/satext_lv1/C1",
+          "images_compared": 1000
+        },
+        "trained with the sentence and the OCR loss": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence_ocr_loss/step-5000/oracle/satext_lv1/C1",
+          "images_compared": 1000
+        }
+      },
+      "statistics": {
+        "images": 1000,
+        "images_with_a_sentence": 1000,
+        "images_with_tags_only": 0,
+        "ground_truth_words": 2206,
+        "words_in_sentences": 2168,
+        "words_not_eligible": 38,
+        "clip_tokens_with_sentence": {
+          "median": 28,
+          "largest": 105
+        },
+        "clip_tokens_tags_only": {
+          "median": 16,
+          "largest": 52
+        },
+        "images_longer_than_77_tokens": 5,
+        "images_that_lose_a_tag": 4,
+        "images_that_lose_every_tag": 1,
+        "images_without_any_tag": 8,
+        "tags": 6116,
+        "tags_cut": 9,
+        "images_that_lose_part_of_the_sentence": 1,
+        "words_cut": 3,
+        "images_of_the_saved_run_that_lose_a_tag": 0,
+        "words_with_a_capital_letter": 1746
+      }
+    },
+    "satext_lv2": {
+      "prompts_sha256": "0686a3e0001241d8028f97a6454547f4114bf62133e01f2f3b502d943f43251a",
+      "manifest": "/work/pixeltair_runs/manifests/satext_test_lv2.jsonl",
+      "manifest_sha256": "67a3f9cfa180f487f58f113c1c6b83affc44c621b8a7c7459f7987f53c72676e",
+      "tags_from": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/satext_lv2/restorations/osediff_released/osediff/images.jsonl",
+      "tags_from_sha256": "2e4bacda6472fa76b676df81c860b04e0a989f05f64929e02f17762e02883449",
+      "compared_with_scalesr": {
+        "released ScaleSR weights": {
+          "folder": "/work/pixeltair_runs/oracle/satext_lv2/C1",
+          "images_compared": 1000
+        },
+        "trained with the sentence": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence/step-5000/oracle/satext_lv2/C1",
+          "images_compared": 1000
+        },
+        "trained with the sentence and the OCR loss": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence_ocr_loss/step-5000/oracle/satext_lv2/C1",
+          "images_compared": 1000
+        }
+      },
+      "statistics": {
+        "images": 1000,
+        "images_with_a_sentence": 1000,
+        "images_with_tags_only": 0,
+        "ground_truth_words": 2206,
+        "words_in_sentences": 2168,
+        "words_not_eligible": 38,
+        "clip_tokens_with_sentence": {
+          "median": 28,
+          "largest": 100
+        },
+        "clip_tokens_tags_only": {
+          "median": 16,
+          "largest": 50
+        },
+        "images_longer_than_77_tokens": 5,
+        "images_that_lose_a_tag": 5,
+        "images_that_lose_every_tag": 1,
+        "images_without_any_tag": 13,
+        "tags": 5930,
+        "tags_cut": 12,
+        "images_that_lose_part_of_the_sentence": 1,
+        "words_cut": 3,
+        "images_of_the_saved_run_that_lose_a_tag": 0,
+        "words_with_a_capital_letter": 1746
+      }
+    },
+    "satext_lv3": {
+      "prompts_sha256": "d984bcdb410d8cb757e8dfff397a9d6f0e282880ac6bcf47c68dbb3742e342d3",
+      "manifest": "/work/pixeltair_runs/manifests/satext_test_lv3.jsonl",
+      "manifest_sha256": "09adb0dd04c12e7fde2f5949fff612928fd0471ce0b2f3bdad47280d407cd21d",
+      "tags_from": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/satext_lv3/restorations/osediff_released/osediff/images.jsonl",
+      "tags_from_sha256": "8b1cdabb337d4c163f85883b5454076be36d06d7626e556b6aa0e41bef24fc2a",
+      "compared_with_scalesr": {
+        "released ScaleSR weights": {
+          "folder": "/work/pixeltair_runs/oracle/satext_lv3/C1",
+          "images_compared": 1000
+        },
+        "trained with the sentence": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence/step-5000/oracle/satext_lv3/C1",
+          "images_compared": 1000
+        },
+        "trained with the sentence and the OCR loss": {
+          "folder": "/work/pixeltair_runs/trained_scores/sentence_ocr_loss/step-5000/oracle/satext_lv3/C1",
+          "images_compared": 1000
+        }
+      },
+      "statistics": {
+        "images": 1000,
+        "images_with_a_sentence": 1000,
+        "images_with_tags_only": 0,
+        "ground_truth_words": 2206,
+        "words_in_sentences": 2168,
+        "words_not_eligible": 38,
+        "clip_tokens_with_sentence": {
+          "median": 26,
+          "largest": 110
+        },
+        "clip_tokens_tags_only": {
+          "median": 14,
+          "largest": 37
+        },
+        "images_longer_than_77_tokens": 3,
+        "images_that_lose_a_tag": 2,
+        "images_that_lose_every_tag": 1,
+        "images_without_any_tag": 21,
+        "tags": 5256,
+        "tags_cut": 10,
+        "images_that_lose_part_of_the_sentence": 1,
+        "words_cut": 3,
+        "images_of_the_saved_run_that_lose_a_tag": 0,
+        "words_with_a_capital_letter": 1746
+      }
+    }
+  }
+}

@@ -43,7 +43,7 @@ from scalesr.config import load_config
 from scalesr.data.satext import SATextDataset, ids_sha256
 from scalesr.experiment import OPERATIONAL, check_resume, experiment, flatten, input_contents
 from scalesr.fingerprint import file_sha256
-from scalesr.losses.ocr import OCRLoss
+from scalesr.losses.ocr import Gate, OCRLoss
 from scalesr.models import slr as slr_module
 from scalesr.models.backbone import load_base, load_model, prompt_modules, prompt_prefix_cache
 from scalesr.models.training import initialise_weights, predict, training_model
@@ -530,11 +530,24 @@ def test_smoke_keeps_one_model():
         for name, load in original.items():
             setattr(gpu_training, name, watched(load))
         scalesr.trainer.training_model = watched(trainer_model)
-        gpu_training.check_split = lambda dataset: None
+        digests = []
+        gpu_training.check_split = lambda dataset, digest: digests.append(digest)
         for name, text in (("smoke1", {"mode": "branch", "visibility": "bind"}), ("smoke0", {})):
             loaded.clear()
             gpu_training.smoke(cell(name, ocr=0.1, prompt_device="cpu", **text), "cpu")
             assert len(loaded) == 4
+        # The smokes of phase 2 keep the weights, but not the states that only a resume needs.
+        config = cell("smoke_partial", ocr=0.1, prompt_device="cpu", mode="branch", visibility="bind")
+        config.loss.ocr.gate, config.text.instance_dropout = "hinted", 0.4
+        config.data.exclude_ids_sha256 = ids_sha256(["im_0"])
+        loaded.clear()
+        gpu_training.smoke(config, "cpu", resumable=False)
+        for folder, light in (("smoke1", False), ("smoke_partial", True)):
+            state = Path(DIRECTORY.name) / folder / "state/step-0002"
+            names = {"complete", "model.safetensors", "rank-0.pt"}
+            names |= set() if light else {"training.pt", "discriminator.safetensors"}
+            assert {path.name for path in state.iterdir()} == names
+        assert digests == [None, None, config.data.exclude_ids_sha256]
     finally:
         for name, load in original.items():
             setattr(gpu_training, name, load)
@@ -865,8 +878,9 @@ def test_smoke_overrides_keep_the_cell():
     shutil.copy(checkpoint, copied)
     changed.write_bytes(checkpoint.read_bytes() + b"x")
     recognizer = patched(gpu_training, "RECOGNIZER", file_sha256(checkpoint))
+    partial = ("partial_all_ocr", "partial_random_gate", "partial_cond_gate")
     with working_directory(ROOT), released, recognizer:
-        for name in ("a0l1", "a1l1", "asl1", "a1position"):
+        for name in ("a0l1", "a1l1", "asl1", "a1position", *partial):
             configure(name, f"loss.ocr.checkpoint={copied}")
             raises(
                 lambda: configure(name, f"loss.ocr.checkpoint={changed}"),
@@ -874,10 +888,10 @@ def test_smoke_overrides_keep_the_cell():
             )
         for name in ("a0l0", "a1l0", "asl0"):  # it is not used there
             configure(name, f"loss.ocr.checkpoint={changed}")
-        for name in ("a0l0", "a1l0", "a0l1", "a1l1", "asl0", "asl1", "a1position"):
+        for name in ("a0l0", "a1l0", "a0l1", "a1l1", "asl0", "asl1", "a1position", *partial):
             configure(name, f"train.init_weights={moved}")
             raises(lambda: configure(name, f"train.init_weights={other}"), "is not the released LoRA")
-        for name in ("a0l0", "a1l0", "a0l1", "a1l1", "asl0", "asl1", "a1position"):
+        for name in ("a0l0", "a1l0", "a0l1", "a1l1", "asl0", "asl1", "a1position", *partial):
             config = configure(name, "data.batch_size=1", "data.num_workers=0", prompt_device="cuda:1")
             assert (config.data.batch_size, config.text.prompt_device) == (1, "cuda:1")
             assert config.train.max_steps == configure(name, "train.max_steps=5").train.max_steps - 2
@@ -912,9 +926,17 @@ def test_smoke_overrides_keep_the_cell():
             ("asl1", "text.slot=think"),
             ("asl1", "text.prompt_dropout=0.0"),
             ("asl1", "text.global_template=' {list}'"),
+            ("a1l1", "loss.ocr.gate=hinted"),
+            ("a1l1", "text.instance_dropout=0.4"),
+            ("partial_all_ocr", "loss.ocr.gate=hinted"),
+            ("partial_random_gate", "loss.ocr.gate=hinted"),
+            ("partial_cond_gate", "loss.ocr.gate=random_matched"),
+            ("partial_cond_gate", "loss.ocr.gate=all"),
+            ("partial_cond_gate", "text.instance_dropout=0.0"),
+            ("partial_cond_gate", "train.gradient_accumulation_steps=4"),
         ):
             raises(lambda: configure(name, *extra), f"do not leave this the cell {name}")
-        for name in ("a0l0", "a1l0", "a0l1", "a1l1", "asl0", "asl1", "a1position"):
+        for name in ("a0l0", "a1l0", "a0l1", "a1l1", "asl0", "asl1", "a1position", *partial):
             check_every_setting(name, configure(name))
 
 
@@ -933,7 +955,7 @@ def check_every_setting(name, config):
     assert set(movable) == files and len(movable) == len(files)
     leaves = flatten(OmegaConf.to_container(config, resolve=True))
     sections = {leaf for leaf in leaves if leaf.startswith(("text.", "loss.ocr."))}
-    assert len(sections) == 18 and expected | files <= leaves.keys()
+    assert len(sections) == 19 and expected | files <= leaves.keys()
     for leaf, value in leaves.items():
         changed = copy.deepcopy(config)
         OmegaConf.update(changed, leaf, None if leaf in movable else other_value(value))
@@ -1147,12 +1169,25 @@ def test_initial_weights_have_to_match():
 
 def test_two_processes():
     """G2A-R2-08: two ranks, two micro-batches per step, against one batch of all eight images."""
-    config = cell("ddp", ocr=0.1, mode="branch", visibility="bind", prompt_dropout=0.2)
+    check_two_processes("ddp", prompt_dropout=0.2)
+
+
+def test_two_processes_with_a_gate():
+    """Phase 2: the same where ranks and micro-batches supervise different numbers of hinted words."""
+    lines = check_two_processes("ddp_gate", "hinted", prompt_dropout=0.2, instance_dropout=0.4)
+    supervised = [[sum(map(len, line["supervised"])) for line in rank[:2]] for rank in lines]
+    assert len({count for rank in supervised for count in rank}) > 1, supervised
+    assert any(line["supervised"] != line["common"] for rank in lines for line in rank[:2])
+
+
+def check_two_processes(name, gate="all", **dropout):
+    config = cell(name, ocr=0.1, mode="branch", visibility="bind", **dropout)
+    config.loss.ocr.gate = gate
     config.paths.train_data = str(Path(DIRECTORY.name) / "many")
     config.train.max_grad_norm = 1e9
     # The discriminator changes with every call and the VES term is normalised per micro-batch.
     config.loss.adversarial = config.loss.ves = 0.0
-    path = Path(DIRECTORY.name) / "ddp.yaml"
+    path = Path(DIRECTORY.name) / f"{name}.yaml"
     OmegaConf.save(config, path)
     script = Path(__file__).with_name("tiny_training.py")
     command = [sys.executable, "-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2"]
@@ -1161,6 +1196,15 @@ def test_two_processes():
     assert len(read_log(config)) == 2
     state = Path(config.paths.output_dir) / "state/step-0002"
     assert (state / "rank-1.pt").is_file() and (state / "complete").is_file()
+    # Every process writes an audit of its own (its content: check_audit in recording.py).
+    audits = sorted((Path(config.paths.output_dir) / "ocr_audit").iterdir())
+    assert [audit.name for audit in audits] == ["rank-0.jsonl", "rank-1.jsonl"]
+    lines = [[json.loads(line) for line in audit.read_text().splitlines()] for audit in audits]
+    for rank, own in enumerate(lines):
+        places = [(line["rank"], line["step"], line["micro_batch"]) for line in own]
+        assert places == [(rank, 1, 0), (rank, 1, 1), (rank, 2, 2), (rank, 2, 3)]
+    seen = [image for own in lines for line in own for image in line["ids"]]
+    assert len(seen) == len(set(seen)) == 16
 
     ranks = [torch.load(f"{path}.{rank}.pt", weights_only=False) for rank in range(2)]
     for rank in ranks:
@@ -1180,7 +1224,10 @@ def test_two_processes():
         assert len(lq) == 2 * len(numbers)
         instances = [items for n in numbers for items in batches[n][2]]
         prediction, auxiliary = predict(model, ids, lq, hq, instances)
-        extra, _ = ocr(prediction, hq, [items for n in numbers for items in supervised[n]], None)
+        annotations = [items for n in numbers for items in supervised[n]]
+        hinted = scalesr.trainer.hinted_instances(instances, config.text, lq.shape[-2:])
+        chosen = Gate(gate, scalesr.trainer.places(annotations, hinted), None)
+        extra, _ = ocr(prediction, hq, annotations, None, chosen)
         total, _ = scalesr.trainer.generator_losses(
             prediction, hq, None, auxiliary, perceptual, discriminator, (0, 0), config.loss, extra
         )
@@ -1199,3 +1246,4 @@ def test_two_processes():
     partial = [distance(ranks[0]["steps"][0], reference(part)) for part in ((1, 3), (0, 1), (2, 3))]
     print(f"distance to the whole batch {whole}, to parts of it {partial}")
     assert max(whole) < 0.05 and min(partial) > 4 * max(whole)
+    return lines

@@ -10,11 +10,11 @@ instances with 1 to 25 characters of ASCII 32..126 that touch the image, the fir
 ## 1. Tests
 
 ```bash
-python tests/pixeltair/run_cpu.py            # 142 tests on a miniature random model, CPU, about half an hour, no checkpoint
+python tests/pixeltair/run_cpu.py            # 165 tests on a miniature random model, CPU, about half an hour, no checkpoint
 python tests/pixeltair/run_cpu.py test_ocr   # name filter; the files are also written for pytest
 ```
 
-After a change to the code of the interventions, also run the mutation sweep. It applies 412 single faults, one at
+After a change to the code of the interventions, also run the mutation sweep. It applies 524 single faults, one at
 a time, to temporary copies of the repository and fails if the CPU tests let one through (about half an hour):
 
 ```bash
@@ -22,7 +22,7 @@ python tests/pixeltair/mutations.py --jobs 8          # or with name filters: ..
 ```
 
 With the released weights, after the code review. One 48 GB GPU is enough except for `gpu_conditioning.py` and the training
-smokes with text (`a1l0`, `a1l1`, `asl0`, `asl1`, `a1position`). These also compare numbers in float32 and need two;
+smokes with text (`a1l0`, `a1l1`, `asl0`, `asl1`, `a1position`, `partial_*`). These also compare numbers in float32 and need two;
 `--prompt-device` puts the understanding branch, about 17 GB (43 GB in float32), on the second one:
 
 ```bash
@@ -34,6 +34,10 @@ python tests/pixeltair/gpu_ocr.py --device cuda:0                      # 11, 12
 for cell in a0l0 a1l0 a0l1 a1l1 asl0 asl1 a1position hfaid; do         # 14, 15
     python tests/pixeltair/gpu_training.py --cell $cell --output results/pixeltair/smoke/$cell
 done
+for cell in partial_all_ocr partial_random_gate partial_cond_gate; do  # partial guidance, see 3.
+    python tests/pixeltair/gpu_training.py --cell $cell --output results/pixeltair/smoke/$cell --prompt-device cuda:1 data.batch_size=1
+done
+python scripts/phase2/training/compare_audits.py results/pixeltair/smoke/partial_{all_ocr,random_gate,cond_gate}
 ```
 
 On 48 GB GPUs add `--prompt-device cuda:1` to the smokes with text and, if needed, the override `data.batch_size=1`.
@@ -48,7 +52,10 @@ has a gradient, enters the total with derivative one and reaches the output. Per
 conditioning, against an attention written out in the test, both as in inference and as in training (gradients,
 training modules, checkpointing). `hfaid` starts from zero LoRA and is checked by its saved parameters; it uses 16
 SA-Text images enlarged to 1024x1024, because 512x512 sources give two identical views and a zero
-IVPM term. `gpu_ocr.py` reports the readable share and the supervised share (after `loss.ocr.max_instances`).
+IVPM term. With OCR loss the smoke also compares the OCR audit (section 3) with what
+it saw itself: the instances that conditioned the generator, whose token ids are those that were encoded, and the word crops that
+were cut out of the output. The smokes of the `partial_*` cells use the accumulation of the real runs (8) and do not write
+the optimizer states and the discriminator, so each writes 1.7 GB instead of 4.9 GB and cannot be resumed. `gpu_ocr.py` reports the readable share and the supervised share (after `loss.ocr.max_instances`).
 
 ### Known limits of the GPU acceptance script
 
@@ -157,12 +164,60 @@ The first four are the 2x2. `asl0` is one more run, to be compared with `a1l0` (
 In `asl0` and `asl1` every image with text has a prompt of its own, which is encoded in full in every micro-batch; shorter prompts
 are padded and the padding is masked. An image whose text is dropped (`text.prompt_dropout`) keeps the released prompt.
 
-The six files differ only in the `text` and `loss.ocr` sections and the output folder. All start from the released
+These six files differ only in the `text` and `loss.ocr` sections and the output folder. All start from the released
 LoRA and VES weights (`train.init_weights`), use one view per image (so no IVPM: it is logged
 as 0), and leave out the 1000 test images in `configs/pixeltair/satext_test_ids.txt` together with the 152 other
 crops of the same source photos (the id before `_crop_`), which can show the same text. `data.exclude_ids_sha256` is the
 hash of that list: training stops if the file is another one, is empty, or names images that the data do not have. `text.prompt_dropout` and
-`text.instance_dropout` only affect the conditioning, not the OCR loss.
+`text.instance_dropout` only affect the conditioning, not the OCR loss (except with `loss.ocr.gate`, below).
+
+### Partial guidance: which words the OCR loss supervises
+
+`loss.ocr.gate` chooses, per image, among the words that the OCR loss supervises without it (usable, read correctly on the clean
+image, at most `loss.ocr.max_instances`):
+
+| `loss.ocr.gate` | supervised |
+|---|---|
+| `all` (default) | all of them, as before this option existed: the same numbers and random draws |
+| `hinted` | those that the model was given: kept by the dropout and selected for conditioning (`select_instances`) |
+| `random_matched` | as many as are hinted, drawn at random without regard to which ones are hinted, with random numbers of their own |
+
+The terms are still divided by the number of images, and no other loss term is affected. A gate other than `all` needs a
+`text.mode` other than `none`. Validation is never gated: its OCR terms are always those of all words. The option is part of the identity of an experiment.
+
+| file and name of the run | gate |
+|---|---|
+| `partial_all_ocr` | `all` |
+| `partial_random_gate` | `random_matched` |
+| `partial_cond_gate` | `hinted` |
+
+These three files are `a1l1` with `text.instance_dropout: 0.4` (each word is hidden with probability 0.4, next to all words of
+an image with `text.prompt_dropout` 0.2), and with the list `configs/pixeltair/phase2_exclude_ids.txt`, which adds the
+559 crops of the development split to the test images: 117784 training images, 1711 excluded, and the same 152 validation images.
+They differ from each other in the gate and the output folder only.
+
+A run with OCR loss notes what it used in `OUTPUT/ocr_audit/rank-N.jsonl`, one line per micro-batch of process N: `step`,
+`micro_batch` (its number in the current pass over the data), `rank`, `ids`, and per image the positions in its list of annotations of the words that were `kept`
+by the dropout, `hinted`, `common` (supervised without a gate) and `supervised`, and the number of `eligible` words before the
+limit. A resumed run first adds the line `{"resumed_from": STEP}`. The log has the sums `ocr_eligible`, `ocr_set` (common),
+`ocr_hinted` (common and hinted) and `ocr_count` (supervised). The audit is not uploaded, and if it cannot be written the training goes on without it.
+
+```bash
+python scripts/phase2/training/compare_audits.py RUN RUN RUN      # the three output folders, in any order; CPU
+```
+
+checks that each run is finished and complete and follows its gate (the random choice is drawn again from the seed), and that the three used
+the same images, hints and common words in every micro-batch. Otherwise it fails and names the first micro-batch at which two runs stop
+agreeing. Finished means that the last checkpoint is whole (`state/step-<max_steps>/complete` and `weights/ema-step-<max_steps>.safetensors`):
+the audit is written before each optimizer step and cannot show it. For other runs it says up to which step they agree. It also fails if
+`config.resume-*.yaml` or `train.log` show a resume that is not noted in the audit of every process, because the lines may then belong to
+a continuation that was given up.
+
+**The three runs match only as long as none is interrupted.** `--resume` shuffles the images anew and counts the micro-batches from 0
+again, and the dropout follows that number, so from the step it is resumed at a run sees other images and other hints than
+the other two. Repeat a stopped run from the start, or state from which step on the matching is lost.
+
+### Micro-batches
 
 The files set two images per process and **micro-batch** (`data.batch_size: 2`) and four micro-batches per **optimizer step**
 (`train.gradient_accumulation_steps: 4`): 2 processes x 2 images x 4 = 16 images per optimizer step. The runs on this
@@ -175,7 +230,7 @@ accumulation 8 = 16 images per optimizer step, the same number.
 Each OCR term is the sum over the supervised instances of a micro-batch divided by its number of images, so an instance
 weighs the same on every rank and accumulation step. An image supervises at most `loss.ocr.max_instances` (16)
 instances, a random subset if more are eligible. The log shows `ocr_ce` and `ocr_feat` after weighting, `ocr_eligible`
-and `ocr_count` (supervised); like the other terms these are the values of the last micro-batch on the first process. The initial weights (0.05 and 0.1)
+and `ocr_count` (supervised), and two more explained above; like the other terms these are the values of the last micro-batch on the first process. The initial weights (0.05 and 0.1)
 are guesses, not measurements. Before a long run, check on the first few hundred steps that each stays around 10% or
 less of `perceptual` + `adversarial`.
 
@@ -274,8 +329,8 @@ W&B run on purpose. An upload that is still busy then sends nothing more. It als
 another run than the one in the file, or if a settings file of wandb puts it into a sweep or launch. After a resume the steps since the checkpoint appear twice, told apart by the value `part`. Training
 also refuses to start inside a W&B sweep or launch, without the package (`wandb`, tested with 0.25.0), and without an
 entity and a project. If the record, the pictures or the upload fail, or a resumed run cannot read them, a message says so
-once and the training goes on. A new run needs an output folder without `train.log`, `metrics.jsonl`, `wandb_run.json` and
-`validation/`. System statistics are not uploaded: they would show all cards of the machine.
+once and the training goes on. A new run needs an output folder without `train.log`, `metrics.jsonl`, `wandb_run.json`,
+`validation/` and `ocr_audit/`. System statistics are not uploaded: they would show all cards of the machine.
 
 Per optimizer step: every loss term as the mean over the micro-batches of the first process (`train.log` shows the last
 of them), the learning rate of the step, seconds per step, images per second and the peak memory of both cards.
@@ -308,8 +363,9 @@ Relative to the repository:
 | `weights/timm_convnext_large.dinov3_lvd1689m/model.safetensors` | input of that script only |
 | `weights/parseq-bb5792a6.pt` | OCR loss (a0l1, a1l1, asl1), and every run with validation |
 | `weights/pixeltair_validation_inputs.safetensors` | validation; written by `scripts/build_validation_inputs.py` |
-| `configs/pixeltair/satext_test_ids.txt`, `configs/degradation.yaml` | in the repository |
+| `configs/pixeltair/satext_test_ids.txt`, `configs/pixeltair/phase2_exclude_ids.txt`, `configs/degradation.yaml` | in the repository |
 
 Data: `/mnt/sdb/text_restoration/tair_published/sa_text/` with `restoration_dataset.json` and `images/`. Elsewhere,
-pass `paths.train_data=/path/to/sa_text`. The training log states `satext: 118343 images, 1152 excluded`.
+pass `paths.train_data=/path/to/sa_text`. The training log states `satext: 118343 images, 1152 excluded`
+(`partial_*`: 117784 and 1711).
 Python packages: `requirements.txt`; PARSeq is vendored and needs nothing beyond PyTorch and timm.

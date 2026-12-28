@@ -91,6 +91,9 @@ def test_dataset():
 EVALUATOR = Path("/work/TAIR_eval/gt_data/samtext/dataset_coco_png.json")
 SATEXT = Path("/mnt/sdb/text_restoration/tair_published/sa_text")
 TEST_IDS = ROOT / "configs/pixeltair/satext_test_ids.txt"
+# Phase 2 also leaves out the development split.
+PHASE2_IDS = ROOT / "configs/pixeltair/phase2_exclude_ids.txt"
+PHASE2_DIGEST = "aa93c3020056944c77a8dfecb4a2e0d7d2ee72341b5ba18293462726817eedde"
 
 
 def digest_of_configs():
@@ -102,11 +105,14 @@ def digest_of_configs():
     return digests.pop()
 
 
-def check_split(dataset):
-    """G2A-02: the training set shares no source image with the test set."""
-    sources = {source_image(name) for name in read_ids(TEST_IDS)}
+def check_split(dataset, digest=None):
+    """G2A-02: the training set shares no source image with the test set, nor with the list of digest."""
+    sources, counts = {source_image(name) for name in read_ids(TEST_IDS)}, (118343, 1152)
+    if digest == PHASE2_DIGEST:
+        sources |= {source_image(name) for name in read_ids(PHASE2_IDS)}
+        counts = (117784, 1711)
     assert not sources & {source_image(name) for name in dataset.ids}
-    assert (len(dataset), dataset.excluded) == (118343, 1152)
+    assert (len(dataset), dataset.excluded) == counts
 
 
 def test_exclusion_list_is_the_test_set():
@@ -129,6 +135,24 @@ def test_training_split():
     from gpu_ocr import canonical_dataset
 
     check_split(canonical_dataset(SATEXT, TEST_IDS))
+
+
+def test_phase2_split():
+    """The list of the partial_* files: by content, and what it leaves for training and validation."""
+    content = PHASE2_IDS.read_bytes()
+    fingerprint = "b615e5d4d21c2f7255df5de2eccef1caff1a2c4bb1b43f840debcb637e906981"
+    assert hashlib.sha256(content).hexdigest() == fingerprint
+    ids = read_ids(PHASE2_IDS)
+    assert len(ids) == len(set(ids)) == 1559 and set(read_ids(TEST_IDS)) < set(ids)
+    assert ids_sha256(ids) == PHASE2_DIGEST
+    if not (SATEXT / "restoration_dataset.json").is_file():
+        print(f"skipped: no {SATEXT}")
+        return
+    dataset = SATextDataset(SATEXT, ROOT / "configs/degradation.yaml", PHASE2_IDS, PHASE2_DIGEST)
+    check_split(dataset, PHASE2_DIGEST)
+    # The same 152 validation images as in stage 1, so that validation.inputs still fits.
+    held = "8ec98b64383e7e727014ba2247ecb8d94c01928f4c9a241f961662edd598fea5"
+    assert len(dataset.held_out) == 152 and ids_sha256(dataset.held_out) == held
 
 
 def test_wrong_exclusion_lists_are_refused():
@@ -308,6 +332,67 @@ def test_training_configs():
         # The configuration of the paper, and one written before these options existed.
         paper = load_config(ROOT / "configs/scalesr_train.yaml", overrides[:4] + overrides[-1:])
         assert paper.data.kind == "hfaid" and paper.text.mode == "none" and paper.loss.ocr.ce == 0
+
+
+PARTIAL = {"partial_all_ocr": "all", "partial_random_gate": "random_matched", "partial_cond_gate": "hinted"}
+
+
+def check_partial(files):
+    """The three runs of phase 2 are a1l1 with these settings, and differ in the gate only."""
+    former = committed_settings(ROOT / "configs/pixeltair/a1l1.yaml")
+    assert former["loss.ocr.gate"] == "all" and former["text.prompt_dropout"] == 0.2
+    for name, gate in PARTIAL.items():
+        found = committed_settings(files[name])
+        wanted = {
+            **former,
+            "paths.output_dir": f"results/pixeltair/{name}",
+            "text.instance_dropout": 0.4,
+            "data.exclude_ids": "configs/pixeltair/phase2_exclude_ids.txt",
+            "data.exclude_ids_sha256": PHASE2_DIGEST,
+            "loss.ocr.gate": gate,
+        }
+        names = wanted.keys() | found.keys()
+        wrong = sorted(n for n in names if repr(wanted.get(n, "(absent)")) != repr(found.get(n, "(absent)")))
+        if wrong:
+            raise ValueError(f"{name} has other settings: {wrong}")
+
+
+def test_partial_configs():
+    """Phase 2: against a1l1, and as files that load; the gate is written out in each."""
+    files = {name: ROOT / f"configs/pixeltair/{name}.yaml" for name in PARTIAL}
+    check_partial(files)
+    for name, gate in PARTIAL.items():
+        assert files[name].read_text().count(f"\n    gate: {gate}\n") == 1
+    with tempfile.TemporaryDirectory() as directory:
+        for line, option in (
+            ("  instance_dropout: 0.4\n", "text.instance_dropout"),
+            ("  prompt_dropout: 0.2\n", "text.prompt_dropout"),
+            ("    max_instances: 16\n", "loss.ocr.max_instances"),
+            ("  seed: 123\n", "train.seed"),
+        ):
+            text, copy = files["partial_cond_gate"].read_text(), Path(directory) / "copy.yaml"
+            assert text.count(line) == 1
+            copy.write_text(text.replace(line, line.replace("\n", "1\n")))
+            refuses(lambda: check_partial({**files, "partial_cond_gate": copy}), f"'{option}'")
+        write_dataset(directory, 1)
+        empty = Path(directory) / "empty"
+        empty.touch()
+        overrides = [f"paths.{name}={directory}" for name in ("train_data", "base_model")]
+        overrides += [f"paths.{name}={empty}" for name in ("dinov3_weights", "convnextv2_weights")]
+        overrides += [f"train.init_weights={empty}", f"loss.ocr.checkpoint={empty}"]
+        overrides += [f"data.exclude_ids={PHASE2_IDS}", f"data.degradation={ROOT}/configs/degradation.yaml"]
+        for name, gate in PARTIAL.items():
+            assert load_config(files[name], overrides).loss.ocr.gate == gate
+        for wrong in ("random", "null", "true", "[hinted]"):
+            refuses(lambda: load_config(files[name], [*overrides, f"loss.ocr.gate={wrong}"]), "loss.ocr.gate")
+        # Without text in the model there is nothing to match.
+        for gate in ("hinted", "random_matched"):
+            for text in ([files[name], "text.mode=none", "text.visibility=all"], [ROOT / "configs/pixeltair/a0l1.yaml"]):
+                refuses(
+                    lambda: load_config(text[0], [*overrides, *text[1:], f"loss.ocr.gate={gate}"]),
+                    "needs text instances in the model",
+                )
+        assert load_config(ROOT / "configs/pixeltair/a0l1.yaml", overrides).loss.ocr.gate == "all"
 
 
 def test_manifests():

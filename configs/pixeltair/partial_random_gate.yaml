@@ -1,0 +1,105 @@
+# PixelTAIR phase 2, partial guidance: a1l1 with some of the words hidden from the model. OCR loss:
+# as many words of the common OCR set as are hinted, drawn at random.
+# The three partial_* files differ only in loss.ocr.gate and paths.output_dir. See docs/PIXELTAIR.md.
+paths:
+  base_model: weights/SenseNova-U1.5-8B-MoT
+  train_data: /mnt/sdb/text_restoration/tair_published/sa_text
+  convnextv2_weights: weights/timm_convnextv2_huge.fcmae_ft_in22k_in1k_512/model.safetensors
+  dinov3_weights: weights/dinov3_convnext_large_timm_converted.pth
+  output_dir: results/pixeltair/partial_random_gate
+model:
+  prompt: Faithfully restore and enhance the degraded image with high realism and fidelity. Preserve
+    the original content, structure, composition, identity, scene layout, colors, and lighting. Recover
+    natural fine details, realistic textures, clean edges, and clear high-frequency details while
+    reducing blur, noise, compression artifacts, and distortion. Preserve facial identity and natural
+    human features in portraits, and preserve realistic textures and spatial layout in landscapes
+    and natural scenes. Photo-realistic, clean, crisp, and naturally sharp, with balanced contrast
+    and natural color reproduction. No hallucinated details, no unnatural textures, no geometric deformation,
+    and no semantic changes.
+  lora:
+    rank: 64
+    alpha: 64
+    dropout: 0.0
+    target_modules: language_model\.model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)_mot_gen|mlp_mot_gen\.(gate_proj|up_proj|down_proj))
+  ves:
+    hidden_size: 4096
+    hidden: 256
+    bias_init: -2.0
+text:
+  mode: branch
+  visibility: bind
+  position: false  # further switch of A1: anchor each instance at the minimum row and minimum column of its cells
+  slot: think
+  template: ' "{text}"'
+  global_template: ' The image features the texts {list}.'
+  dilate: 0
+  max_instances: 32
+  instance_dropout: 0.4
+  prompt_dropout: 0.2
+  prompt_device: null
+data:
+  kind: satext
+  exclude_ids: configs/pixeltair/phase2_exclude_ids.txt  # the test images and the development split
+  exclude_ids_sha256: aa93c3020056944c77a8dfecb4a2e0d7d2ee72341b5ba18293462726817eedde
+  degradation: configs/degradation.yaml
+  min_scale: 0.5
+  ivpm:
+    min_region_size: 512
+    max_view_offset: 128
+  batch_size: 2  # one view per image: two images per GPU, as the two views of the paper
+  num_workers: 4
+  persistent_workers: true
+  pin_memory: true
+loss:
+  perceptual: 3.0
+  haar_weight: 1.0
+  stat_window:
+    size: 16
+    stride: 8
+  adversarial: 0.575
+  discriminator: 0.3
+  low_l1: 3.0
+  lowpass:
+    kernel_size: 13
+    sigma: 3.5
+  ivpm:
+    weight: 0.34
+    lowpass: 2
+  ves: 0.1
+  ocr:
+    ce: 0.05  # initial guesses, not tuned: see docs/PIXELTAIR.md
+    feat: 0.1
+    recognizer: parseq
+    checkpoint: weights/parseq-bb5792a6.pt
+    crop: [32, 128]
+    require_gt_readable: true
+    max_instances: 16
+    gate: random_matched
+  origin_probability: 0.25
+  keep_heads:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 7
+  - 8
+train:
+  seed: 123
+  init_weights: weights/ScaleSR-LoRA/scalesr_v1.safetensors
+  max_steps: 5000
+  save_every: 500
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: true
+  learning_rate: 0.0001
+  ves_lr_scale: 10
+  discriminator_lr: 5.0e-05
+  warmup_steps: 200
+  betas:
+  - 0.9
+  - 0.999
+  weight_decay: 0.0001
+  epsilon: 1.0e-08
+  max_grad_norm: 1.0
+  ema_decay: 0.998
+  allow_tf32: true
+  distributed_timeout_seconds: 7200

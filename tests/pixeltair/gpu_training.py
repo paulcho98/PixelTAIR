@@ -1,15 +1,18 @@
 """Acceptance 14-15: a few real optimizer steps of one cell, then save, load and compare.
 
-Run once per cell: a0l0, a1l0, a0l1, a1l1, asl0, asl1, a1position, hfaid.
+Run once per cell: a0l0, a1l0, a0l1, a1l1, asl0, asl1, a1position, hfaid, and for phase 2
+partial_all_ocr, partial_random_gate, partial_cond_gate, whose audits compare_audits.py then compares.
 """
 
 import argparse
+import contextlib
 import functools
 import gc
 import hashlib
 import math
 import os
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -38,6 +41,7 @@ from test_data import check_split  # noqa: E402
 from tiny import DENSE, ROOT  # noqa: E402
 
 import scalesr.trainer  # noqa: E402
+from scalesr import checkpoint  # noqa: E402
 from scalesr.config import DEFAULTS, load_config  # noqa: E402
 from scalesr.experiment import flatten  # noqa: E402
 from scalesr.fingerprint import file_sha256  # noqa: E402
@@ -51,6 +55,7 @@ from scalesr.models.training import (  # noqa: E402
 )
 from scalesr.models.weights import load_weights, weight_state  # noqa: E402
 
+LAUNCH = ["train.gradient_accumulation_steps=8"]  # as the runs of phase 2 are started
 CELLS = {
     "a0l0": ("a0l0", []),
     "a1l0": ("a1l0", []),
@@ -60,6 +65,9 @@ CELLS = {
     "asl1": ("asl1", []),
     "a1position": ("a1l1", ["text.position=true"]),
     "hfaid": (None, []),
+    "partial_all_ocr": ("partial_all_ocr", LAUNCH),
+    "partial_random_gate": ("partial_random_gate", LAUNCH),
+    "partial_cond_gate": ("partial_cond_gate", LAUNCH),
 }
 # What each name promises: text (mode, visibility, position, slot), OCR loss, data, initial weights.
 BIND = ("branch", "bind", False, "think")
@@ -72,7 +80,13 @@ DEFINITIONS = {
     "asl1": (("global_seq", "all", False, "user"), True, "satext", True),
     "a1position": (("branch", "bind", True, "think"), True, "satext", True),
     "hfaid": (("none",), False, "hfaid", False),
+    "partial_all_ocr": (BIND, True, "satext", True),
+    "partial_random_gate": (BIND, True, "satext", True),
+    "partial_cond_gate": (BIND, True, "satext", True),
 }
+# The cells of phase 2: loss.ocr.gate (all others: all). They see some of the words, and their smokes
+# leave out the optimizer states, 3.3 of the 4.9 GB of a checkpoint: resuming is not theirs to test.
+GATES = {"partial_all_ocr": "all", "partial_random_gate": "random_matched", "partial_cond_gate": "hinted"}
 # All that may differ from the committed configuration of a cell: where and how fast it runs.
 OPERATIONAL = (
     "paths.base_model",
@@ -142,6 +156,8 @@ def check_definition(cell, config):
     actual = {f"text.{name}": config.text[name] for name in options}
     actual |= {f"loss.ocr.{name} > 0": config.loss.ocr[name] > 0 for name in ("ce", "feat")}
     actual |= {"data.kind": config.data.kind}
+    wanted |= {"loss.ocr.gate": GATES.get(cell, "all"), "some words hidden": cell in GATES}
+    actual |= {"loss.ocr.gate": config.loss.ocr.gate, "some words hidden": config.text.instance_dropout > 0}
     actual |= {"train.init_weights given": config.train.init_weights is not None}
     wrong = {name: actual[name] for name in wanted if actual[name] != wanted[name]}
     if wrong:
@@ -157,7 +173,34 @@ def digest(modules):
     return value.hexdigest()
 
 
-def train(config):
+@contextlib.contextmanager
+def without_optimizer_states():
+    """Checkpoints with both weight files but without what only a resume reads (it then fails)."""
+    save, save_file = torch.save, checkpoint.save_file
+
+    def save_others(value, path, *args, **options):
+        if Path(path).name != "training.pt":
+            save(value, path, *args, **options)
+
+    torch.save, checkpoint.save_file = save_others, lambda *unused: None  # the discriminator
+    try:
+        yield
+    finally:
+        torch.save, checkpoint.save_file = save, save_file
+
+
+def report_cost(record):
+    """Not the cost of a training: the recorder differentiates every layer once more."""
+    rank, times = os.environ.get("RANK", "0"), record.times
+    seconds = [f"{after - before:.1f}" for before, after in zip(times, times[1:])]
+    memory = {
+        f"cuda:{n}": f"{torch.cuda.max_memory_allocated(n) / 2**30:.1f}"
+        for n in range(torch.cuda.device_count())
+    }
+    print(f"process {rank}, with the recorder: seconds per step {seconds}, peak GiB {memory}")
+
+
+def train(config, resumable=True):
     """Run the trainer; check the interventions and that both frozen networks stay the same."""
     seen = {}
     names = ("training_model", "load_recognizer", "training_dataset")
@@ -180,8 +223,10 @@ def train(config):
     try:
         for name, value in zip(names, (build, recognizer, dataset)):
             setattr(scalesr.trainer, name, value)
-        with recorded(config) as record:
+        saving = contextlib.nullcontext() if resumable else without_optimizer_states()
+        with recorded(config) as record, saving:
             scalesr.trainer.train(config)
+        report_cost(record)
     finally:
         for name, value in original.items():
             setattr(scalesr.trainer, name, value)
@@ -197,7 +242,7 @@ def train(config):
     if "recognizer" in seen:
         assert digest([seen["recognizer"].model]) == seen["recognizer_digest"]
     if config.data.kind == "satext":
-        check_split(seen["dataset"])
+        check_split(seen["dataset"], config.data.exclude_ids_sha256)
     check_progress(config, record)
 
 
@@ -275,13 +320,31 @@ def compare(config, device):
     compare_reload(genuine, reloaded, rounded, untrained, exact)
 
 
-def smoke(config, device):
-    """With several processes (torch.distributed.run) all train and check, and the first compares."""
-    train(config)
-    if int(os.environ.get("RANK", 0)):
+def cards_are_free(output, seconds=600):
+    """Called by every process when its models are gone; the first one waits here for the others.
+
+    They may share a card with it, for the understanding weights, which compare needs in float32.
+    """
+    rank, others = int(os.environ.get("RANK", 0)), range(1, int(os.environ.get("WORLD_SIZE", 1)))
+    notes = {number: Path(output) / f"smoke-rank-{number}-passed" for number in others}
+    if rank:
+        notes[rank].touch()
         return
+    end = time.monotonic() + seconds
+    while missing := [number for number, note in notes.items() if not note.exists()]:
+        if time.monotonic() > end:
+            raise TimeoutError(f"the processes {missing} have not finished their checks")
+        time.sleep(1)
+
+
+def smoke(config, device, resumable=True):
+    """With several processes (torch.distributed.run) all train and check, and the first compares."""
+    train(config, resumable)
     gc.collect()
     torch.cuda.empty_cache()
+    cards_are_free(config.paths.output_dir)
+    if int(os.environ.get("RANK", 0)):
+        return
     if config.train.init_weights is not None:
         # From scratch a few steps leave the EMA too close to the base model to tell them apart.
         compare(config, device)
@@ -347,7 +410,7 @@ def main():
     config = smoke_config(
         args.cell, args.output, args.steps, args.prompt_device, args.hfaid_data, args.overrides
     )
-    smoke(config, "cuda:0")
+    smoke(config, "cuda:0", resumable=args.cell not in GATES)
     print(f"ok     {args.cell}")
 
 

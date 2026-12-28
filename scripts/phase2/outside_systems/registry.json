@@ -1,0 +1,541 @@
+{
+  "about": "Saved restorations of other systems, scored by the programs of this folder. Fields: outside_setup.py, check_registry. {id} in side_files stands for the name of every image. other_files_allowed: the folder may hold other files; only the names of the test set are read. Wording such as \"read as\" or \"not established\" marks what no file confirms.",
+  "rows": {
+    "terediff_ground_truth_caption": {
+      "title": "TeReDiff, ground-truth text as a caption",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ground-truth words written into a caption-style sentence, prompt only, no boxes; exact template not found",
+      "version": "final version by its folder name (FINAL, third training stage, \"V21\" control network and U-Net: read as the Stable Diffusion 2.1 variant); checkpoint file not recorded",
+      "origin": "saved outputs under /mnt/sdb/TAIR (folder dates Nov 2025) without any notes: form of the text read from the folder name (GTprompt, CAPTIONstyle; on Real-Text spelled GTrompt)",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/val_labmate/real_real_v21_final/realbench_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_GTrompt_CAPTIONstyle",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/val_labmate/real_real_v21_final/samtext_LV1_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_GTprompt_CAPTIONstyle",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/val_labmate/real_real_v21_final/samtext_LV2_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_GTprompt_CAPTIONstyle",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/val_labmate/real_real_v21_final/samtext_LV3_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_GTprompt_CAPTIONstyle"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "terediff_own_reading_caption": {
+      "title": "TeReDiff, its own reading as a caption",
+      "kind": "outside",
+      "text_given": "own reading",
+      "text_form": "the words that its own text-spotting module reads, written into a caption-style sentence; meaning of the 0 in OCRprompt0 not established",
+      "version": "final version by its folder name (FINAL, third training stage, \"V21\" control network and U-Net: read as the Stable Diffusion 2.1 variant); checkpoint file not recorded",
+      "origin": "saved outputs under /mnt/sdb/TAIR (folder dates Nov 2025) without any notes: form of the text read from the folder name (OCRprompt0, CAPTIONstyle)",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/val_labmate/real_real_v21_final/realbench_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_OCRprompt0_CAPTIONstyle",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/val_labmate/real_real_v21_final/samtext_LV1_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_OCRprompt0_CAPTIONstyle",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/val_labmate/real_real_v21_final/samtext_LV2_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_OCRprompt0_CAPTIONstyle",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/val_labmate/real_real_v21_final/samtext_LV3_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_OCRprompt0_CAPTIONstyle"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "terediff_no_prompt": {
+      "title": "TeReDiff, no prompt",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "empty prompt (NULLprompt)",
+      "version": "final version by its folder name (FINAL, third training stage, \"V21\" control network and U-Net: read as the Stable Diffusion 2.1 variant); checkpoint file not recorded",
+      "origin": "saved outputs under /mnt/sdb/TAIR (folder dates Nov 2025) without any notes: the final version was saved without a prompt for SA-Text level 2 only",
+      "images": {
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/val_labmate/real_real_v21_final/samtext_LV2_LABMATE_FINAL_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_NULLprompt"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "terediff_earlier_checkpoint_no_prompt": {
+      "title": "TeReDiff, earlier checkpoint, no prompt",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "empty prompt (NULLprompt)",
+      "version": "EARLIER checkpoint than the other TeReDiff rows: same folder name without FINAL, third training stage; checkpoint file not recorded",
+      "origin": "saved outputs under /mnt/sdb/TAIR (folder dates Nov 2025) without any notes: not to be mixed with the final version",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/val_labmate/real_real_v21/realbench_LABMATE_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_NULLprompt",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/val_labmate/real_real_v21/samtext_LV1_LABMATE_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_NULLprompt",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/val_labmate/real_real_v21/samtext_LV2_LABMATE_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_NULLprompt",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/val_labmate/real_real_v21/samtext_LV3_LABMATE_STAGE3_swinReal_kernelReal_ctrlV21_unetV21_NULLprompt"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "diffbir_v2": {
+      "title": "DiffBIR v2",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "empty positive prompt and a fixed quality-related negative prompt (its prompt.csv)",
+      "version": "DiffBIR v2 by the folder name; settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/DiffBIRv2, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/DiffBIRv2",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/DiffBIRv2",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/DiffBIRv2",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/DiffBIRv2"
+      },
+      "format": "PNG",
+      "side_files": [
+        "prompt.csv"
+      ],
+      "other_files_allowed": false
+    },
+    "diffbir_v21": {
+      "title": "DiffBIR v2.1, automatic caption with style words",
+      "kind": "outside",
+      "text_given": "automatic caption",
+      "text_form": "automatic caption of the image plus fixed style words and a negative prompt (its prompt.csv); some captions quote words seen in the image",
+      "version": "DiffBIR v2.1 by the folder name; settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/DiffBIRv21, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/DiffBIRv21",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/DiffBIRv21",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/DiffBIRv21",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/DiffBIRv21"
+      },
+      "format": "PNG",
+      "side_files": [
+        "prompt.csv"
+      ],
+      "other_files_allowed": false
+    },
+    "diffbir_v21_caption_only": {
+      "title": "DiffBIR v2.1, automatic caption only",
+      "kind": "outside",
+      "text_given": "automatic caption",
+      "text_form": "automatic caption of the image without style words and negative prompt (its prompt.csv): NOT a run without text, although the folder is called no_prompt; some captions quote words seen in the image",
+      "version": "DiffBIR v2.1 by the folder name; settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/DiffBIRv21_no_prompt, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/DiffBIRv21_no_prompt",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/DiffBIRv21_no_prompt",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/DiffBIRv21_no_prompt",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/DiffBIRv21_no_prompt"
+      },
+      "format": "PNG",
+      "side_files": [
+        "prompt.csv"
+      ],
+      "other_files_allowed": false
+    },
+    "faithdiff": {
+      "title": "FaithDiff",
+      "kind": "outside",
+      "text_given": "not established",
+      "text_form": "the folder does not say whether or which caption or tags were used",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/FaithDiff, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/FaithDiff",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/FaithDiff",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/FaithDiff",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/FaithDiff"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "real_esrgan": {
+      "title": "Real-ESRGAN",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "the method takes no text",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/Real-ESRGAN, no notes on settings; saved as JPEG, so its scores include JPEG compression",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/Real-ESRGAN",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/Real-ESRGAN",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/Real-ESRGAN",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/Real-ESRGAN"
+      },
+      "format": "JPEG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "resshift": {
+      "title": "ResShift",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "the method takes no text",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/ResShift, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/ResShift",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/ResShift",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/ResShift",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/ResShift"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "seesr": {
+      "title": "SeeSR",
+      "kind": "outside",
+      "text_given": "not established",
+      "text_form": "the folder does not say whether or which caption or tags were used (its folder txt is empty)",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/SeeSR/sample00, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/SeeSR/sample00",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/SeeSR/sample00",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/SeeSR/sample00",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/SeeSR/sample00"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "stablesr": {
+      "title": "StableSR",
+      "kind": "outside",
+      "text_given": "not established",
+      "text_form": "the folder does not say whether or which caption or tags were used",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/StableSR, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/StableSR",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/StableSR",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/StableSR",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/StableSR"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "supir": {
+      "title": "SUPIR",
+      "kind": "outside",
+      "text_given": "not established",
+      "text_form": "the folder does not say whether or which caption or tags were used",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/SUPIR, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/SUPIR",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/SUPIR",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/SUPIR",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/SUPIR"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "swinir": {
+      "title": "SwinIR",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "the method takes no text",
+      "version": "version and settings not recorded",
+      "origin": "saved baseline under /mnt/sdb/TAIR/benchmarks/<set>/SwinIR, no notes on settings",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/SwinIR",
+        "satext_lv1": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv1/SwinIR",
+        "satext_lv2": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv2/SwinIR",
+        "satext_lv3": "/mnt/sdb/TAIR/benchmarks/SAMText_test_lv3/SwinIR"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "real_text_input_provider_version": {
+      "title": "Real-Text low-quality input, benchmark provider's upscaled version",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "not a restoration; no text",
+      "version": "the low-quality input as saved, already 512x512, by the provider of the benchmark images; NOT the input that our rows were restored from: sharper, median PSNR about 26 dB between the two",
+      "origin": "saved under /mnt/sdb/TAIR/benchmarks/real_benchmark/real_benchmark_full_LQ_upscaled as JPEG; 942 files, of which only the 847 of the test set are read",
+      "images": {
+        "realtext": "/mnt/sdb/TAIR/benchmarks/real_benchmark/real_benchmark_full_LQ_upscaled"
+      },
+      "format": "JPEG",
+      "side_files": [],
+      "other_files_allowed": true
+    },
+    "osediff_released_ground_truth_sentence": {
+      "title": "OSEDiff released weights, ground-truth sentence then its tags",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ground-truth words in one sentence, then its automatic tags",
+      "version": "released weights osediff.pkl (sha256 94821389...) on Stable Diffusion 2.1 base, the same as the Phase-1 row osediff_released; one step, seed 123, half precision, adain colour correction; the text encoder reads small letters only and 77 tokens",
+      "origin": "restored here (scripts/phase2/outside_runs/osediff) with the prompts of its prompts/ folder; differs from the Phase-1 row osediff_released only by the sentence in front of the tags; the words and their order are those of ScaleSR's sentence condition",
+      "images": {
+        "realtext": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/realtext/images",
+        "satext_lv1": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/satext_lv1/images",
+        "satext_lv2": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/satext_lv2/images",
+        "satext_lv3": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/satext_lv3/images"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "dit4sr_original_release_saved_outputs": {
+      "title": "DiT4SR original release, saved outputs of October 2025",
+      "kind": "outside",
+      "text_given": "automatic caption",
+      "text_form": "automatic caption, then the quality words of the release, as saved beside the images; by the surviving scripts and the release's defaults the captioner is LLaVA-1.5-13B at run time, with the release's negative prompt",
+      "version": "by the surviving scripts and the release's defaults: dit4sr_q on Stable Diffusion 3.5 medium, guidance 8, 40 steps, noise start, AdaIN colour correction; the scripts omit --seed and the release advances one generator across the images; the historical invocation and seed are unverified",
+      "origin": "saved in the group's copy of the release, 24 Oct 2025 (SA-Text level 1: file dates of a copy, 25 Oct); prompts saved beside the images, no log; scripts bash/test_wllava_*.sh; the surviving local test_wllava.py has a later half-size resize that cannot have been active: it would give 256x256, and all 3,847 images are 512x512",
+      "images": {
+        "realtext": "/mnt/nvme1n1/labmate/cvpr26/orig_dit4sr/DiT4SR/result_val_orig_dit4sr/realtext/orig_dit4sr_baseline_noise/sample00",
+        "satext_lv1": "/mnt/nvme1n1/labmate/cvpr26/orig_dit4sr/DiT4SR/result_val_orig_dit4sr/satext_lv1/orig_dit4sr_baseline_noise/sample00",
+        "satext_lv2": "/mnt/nvme1n1/labmate/cvpr26/orig_dit4sr/DiT4SR/result_val_orig_dit4sr/satext_lv2/orig_dit4sr_baseline_noise/sample00",
+        "satext_lv3": "/mnt/nvme1n1/labmate/cvpr26/orig_dit4sr/DiT4SR/result_val_orig_dit4sr/satext_lv3/orig_dit4sr_baseline_noise/sample00"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "dit4sr_original_prompt": {
+      "title": "DiT4SR, original prompt",
+      "kind": "outside",
+      "text_given": "automatic caption",
+      "text_form": "stored LLaVA-1.5-13B caption, then the quality words of the DiT4SR release; its negative prompt",
+      "version": "DiT4SR released weights dit4sr_q on Stable Diffusion 3.5 medium, 40 steps, guidance 8, seed 42 for every image, AdaIN colour correction",
+      "origin": "our own rerun: phase2/launch/rerun_outside_system.sh, setting dit4sr_original_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/DiT4SR/dit4sr_original_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/DiT4SR/dit4sr_original_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/DiT4SR/dit4sr_original_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/DiT4SR/dit4sr_original_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "dit4sr_ground_truth_sentence_and_original_prompt": {
+      "title": "DiT4SR, ground-truth sentence and original prompt",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "UniT's training sentence with the words, in the order, of ScaleSR's sentence condition, first; then the original prompt (caption and quality words); its negative prompt",
+      "version": "DiT4SR released weights dit4sr_q on Stable Diffusion 3.5 medium, 40 steps, guidance 8, seed 42 for every image, AdaIN colour correction",
+      "origin": "our own rerun: phase2/launch/rerun_outside_system.sh, setting dit4sr_ground_truth_sentence_and_original_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/DiT4SR/dit4sr_ground_truth_sentence_and_original_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/DiT4SR/dit4sr_ground_truth_sentence_and_original_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/DiT4SR/dit4sr_ground_truth_sentence_and_original_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/DiT4SR/dit4sr_ground_truth_sentence_and_original_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "unit_own_reading": {
+      "title": "UniT, own reading (released demo's schedule, our noise and spotter mode)",
+      "kind": "outside",
+      "text_given": "own reading",
+      "text_form": "reading of the low-quality input by Qwen2.5-VL-7B with the released demo's question, corrected once at step 10 using the spotter's predicted words when available",
+      "version": "UniT released checkpoint, run through the group's pipeline code: Stable Diffusion 3.5 medium, 40 steps, guidance 1, AdaIN colour correction; per-image noise, seed 42 (the release draws part of it process-wide); text spotter in evaluation mode (the release: training mode)",
+      "origin": "our own rerun: phase2/launch/rerun_outside_system.sh, setting unit_own_reading; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/UniT/unit_own_reading/realtext",
+        "satext_lv1": "/storage/TAIR/UniT/unit_own_reading/satext_lv1",
+        "satext_lv2": "/storage/TAIR/UniT/unit_own_reading/satext_lv2",
+        "satext_lv3": "/storage/TAIR/UniT/unit_own_reading/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "unit_ground_truth_sentence": {
+      "title": "UniT, ground-truth sentence",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "UniT's training sentence with the words, in the order, of ScaleSR's sentence condition; kept for all 40 steps, no reader, no text spotter (implementation of this rerun)",
+      "version": "UniT released checkpoint, run through the group's pipeline code: Stable Diffusion 3.5 medium, 40 steps, guidance 1, AdaIN colour correction; per-image noise, seed 42 (the release draws part of it process-wide)",
+      "origin": "our own rerun: phase2/launch/rerun_outside_system.sh, setting unit_ground_truth_sentence; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/UniT/unit_ground_truth_sentence/realtext",
+        "satext_lv1": "/storage/TAIR/UniT/unit_ground_truth_sentence/satext_lv1",
+        "satext_lv2": "/storage/TAIR/UniT/unit_ground_truth_sentence/satext_lv2",
+        "satext_lv3": "/storage/TAIR/UniT/unit_ground_truth_sentence/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "odtsr_base_prompt": {
+      "title": "ODTSR, empty prompt",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "empty prompt, as the paper states for its benchmark",
+      "version": "ODTSR, released weight.pth (double8fun/ODTSR, revision e894b3a1) on Qwen-Image (revision 75e0b4be), code 0baa083e: one step, scale 4, fidelity 1.0, guidance 1, seed 42, wavelet colour correction as in the released shell script. The paper's benchmark (Table 2) used fidelity 1.0 without a prompt; its colour correction, precision and seed are not established",
+      "origin": "our own run: phase2/launch/rerun_odtsr.sh, setting odtsr_base_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/ODTSR/odtsr_base_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/ODTSR/odtsr_base_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/ODTSR/odtsr_base_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/ODTSR/odtsr_base_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "odtsr_ground_truth_sentence": {
+      "title": "ODTSR, ground-truth sentence",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ScaleSR's sentence alone (the base prompt is empty), with the words, in the order, of ScaleSR's sentence condition",
+      "version": "ODTSR, released weight.pth (double8fun/ODTSR, revision e894b3a1) on Qwen-Image (revision 75e0b4be), code 0baa083e: one step, scale 4, fidelity 1.0, guidance 1, seed 42, wavelet colour correction as in the released shell script. The paper's benchmark (Table 2) used fidelity 1.0 without a prompt; its colour correction, precision and seed are not established",
+      "origin": "our own run: phase2/launch/rerun_odtsr.sh, setting odtsr_ground_truth_sentence; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/realtext",
+        "satext_lv1": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/satext_lv1",
+        "satext_lv2": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/satext_lv2",
+        "satext_lv3": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "hypir_base_prompt": {
+      "title": "HYPIR (public SD 2.1 weights), automatic caption",
+      "kind": "outside",
+      "text_given": "automatic caption",
+      "text_form": "stored LLaVA-1.5-13B caption from the DiT4SR release's run (stand-in for the authors' LLaVA v1.5 captions); the text encoder reads 77 tokens, in small letters; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+      "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+      "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_base_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/HYPIR/hypir_base_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/HYPIR/hypir_base_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/HYPIR/hypir_base_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/HYPIR/hypir_base_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "hypir_ground_truth_sentence": {
+      "title": "HYPIR (public SD 2.1 weights), ground-truth sentence before the automatic caption",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ScaleSR's sentence with the words, in the order, of its own sentence condition, first; then the stored LLaVA-1.5-13B caption from the DiT4SR release's run (stand-in for the authors' LLaVA v1.5 captions); the text encoder reads 77 tokens, in small letters; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+      "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+      "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_ground_truth_sentence; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/realtext",
+        "satext_lv1": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/satext_lv1",
+        "satext_lv2": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/satext_lv2",
+        "satext_lv3": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "hypir_empty_prompt": {
+      "title": "HYPIR (public SD 2.1 weights), empty prompt",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "empty prompt; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+      "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+      "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_empty_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/HYPIR/hypir_empty_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/HYPIR/hypir_empty_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/HYPIR/hypir_empty_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/HYPIR/hypir_empty_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "hypir_ground_truth_sentence_only": {
+      "title": "HYPIR (public SD 2.1 weights), ground-truth sentence alone",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ScaleSR's sentence with the words, in the order, of its own sentence condition, and nothing else; the text encoder reads 77 tokens, in small letters; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+      "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+      "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_ground_truth_sentence_only; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/realtext",
+        "satext_lv1": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/satext_lv1",
+        "satext_lv2": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/satext_lv2",
+        "satext_lv3": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "parity_low_quality_input": {
+      "title": "Parity check: low-quality input, enlarged x4",
+      "kind": "parity",
+      "text_given": "none",
+      "text_form": "not a restoration",
+      "version": "the low-quality input, enlarged x4 as the ScaleSR model sees it",
+      "origin": "the images behind the saved Phase-1 row low_quality_input",
+      "images": {
+        "realtext": "/work/pixeltair_runs/phase1/native_reader/low_quality/images/C0",
+        "satext_lv1": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/satext_lv1/restorations/low_quality_input/C0",
+        "satext_lv2": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/satext_lv2/restorations/low_quality_input/C0",
+        "satext_lv3": "/work/pixeltair_runs/phase1/osediff_eval/results/all_images/satext_lv3/restorations/low_quality_input/C0"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    },
+    "parity_released_scalesr_no_text": {
+      "title": "Parity check: released ScaleSR, no text given",
+      "kind": "parity",
+      "text_given": "none",
+      "text_form": "no text given",
+      "version": "released ScaleSR weights",
+      "origin": "the images behind the saved Phase-1 row scalesr_released",
+      "images": {
+        "realtext": "/work/pixeltair_runs/oracle/realtext/C0",
+        "satext_lv1": "/work/pixeltair_runs/oracle/satext_lv1/C0",
+        "satext_lv2": "/work/pixeltair_runs/oracle/satext_lv2/C0",
+        "satext_lv3": "/work/pixeltair_runs/oracle/satext_lv3/C0"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "COMPLETE"
+      ],
+      "other_files_allowed": false
+    }
+  }
+}

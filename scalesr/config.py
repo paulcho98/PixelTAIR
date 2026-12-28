@@ -13,7 +13,9 @@ OCR_DEFAULTS = {
     "crop": [32, 128],
     "require_gt_readable": True,
     "max_instances": 16,
+    "gate": "all",  # which of these the training supervises, see scalesr.losses.ocr.Gate
 }
+OCR_GATES = ("all", "hinted", "random_matched")
 LOGGING_DEFAULTS = {
     "wandb": False,
     "project": None,  # WANDB_PROJECT
@@ -60,6 +62,10 @@ def check_text_options(config):
     limit = ocr.max_instances
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ValueError("loss.ocr.max_instances must be a positive integer")
+    if ocr.gate not in OCR_GATES:
+        raise ValueError(f"loss.ocr.gate must be one of {OCR_GATES}: {ocr.gate}")
+    if ocr.gate != "all" and text["mode"] == "none":
+        raise ValueError(f"loss.ocr.gate: {ocr.gate} needs text instances in the model, see text.mode")
     supervised = ocr.ce > 0 or ocr.feat > 0
     if config.data.kind == "hfaid":
         if text["mode"] != "none" or supervised:

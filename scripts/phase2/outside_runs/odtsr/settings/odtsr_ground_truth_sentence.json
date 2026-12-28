@@ -1,0 +1,49 @@
+{
+ "name": "odtsr_ground_truth_sentence",
+ "title": "ODTSR, ground-truth sentence",
+ "system": "ODTSR",
+ "kind": "result",
+ "prompt": {
+  "ground_truth_sentence": true,
+  "base": ""
+ },
+ "negative_prompt": "",
+ "fidelity": 1.0,
+ "guidance_scale": 1.0,
+ "steps": 1,
+ "noise_level_index": 750,
+ "seed": 42,
+ "upscale": 4,
+ "color_correction": "wavelet",
+ "precision": "original DiT linear weights and biases stored in float8_e4m3fn, their linear computation in bfloat16; LoRA weights and the other model parameters in bfloat16; the release's internal casts to float32 are kept",
+ "tiling": {
+  "latent_tile": 64,
+  "latent_stride": 48
+ },
+ "noise": "one draw for the start noise, by Generator.infer from a generator of its own on the card, seed 42 for every image; at fidelity 1.0 no noise is added to the low-quality latent of the control stream",
+ "test_sets": [
+  "realtext",
+  "satext_lv1",
+  "satext_lv2",
+  "satext_lv3"
+ ],
+ "sources": {
+  "prompt": "the sentence alone, because the base prompt is empty",
+  "sentence": "ScaleSR's sentence, scalesr/instances.py (global_template), without its leading blank; the words and their order are those of ScaleSR's sentence condition (build_odtsr_prompts.py). ODTSR's training captions are free descriptions in English and Chinese, no fixed sentence (paper (arXiv 2511.17138), supplement 9.1), so there is no sentence of its own to use",
+  "fidelity": "1.0: hard-coded in examples/qwen_image/test_sr.py and the start value of the released demo (test_gradio.py). The paper's supplement states fidelity 1.0 with an empty prompt for its user study and Figures 6 and 7, and 1.0 with and without prompt for RealCE (Figure 8). Its main benchmark, Table 2, lists 'ODTSR (f=1.0, w/o prompt)' for RealSR, DRealSR and DIV2K-Val (read on page 5 of the arXiv PDF; the reviewer read the same in Table 2 of the CVPR 2026 version)",
+  "steps": "one step from noise-level index 750 of 1000 (0.436 by the scheduler of the code; the paper writes 0.43): examples/qwen_image/generator.py (start_timestep) and the paper's supplement, 8.2",
+  "guidance_scale": "1.0: examples/qwen_image/test_gan.sh (--cfg 1.0) and the default of examples/qwen_image/test_sr.py. Guidance 1 skips both the encoding of the negative prompt (diffsynth/utils/__init__.py:245-256 copies the positive prompt's encoding into its place) and the negative prediction (generator.py:168-175), so the empty negative prompt has no part in the result",
+  "upscale": "4: test_gan.sh (--scale 4.0; the default of test_sr.py is 2.0); 'We train ODTSR for the x4 Real-ISR task' (paper (arXiv 2511.17138), 5.1); 'During training, we always used scale = 4' (an author, repository issue 9)",
+  "seed": "42, hard-coded in Generator.infer; the paper names no seed",
+  "color_correction": "wavelet: test_gan.sh (--align_method wavelet) and test_gradio.py. The default of test_sr.py itself is adain; neither the paper nor the issues say what the published numbers used",
+  "tiling": "latent tiles of 64 with stride 48, hard-coded in test_sr.py; a 512x512 output is a single tile",
+  "precision": "generator.py and model_training/train.py (replace_linear_with_duallora, LinearFP8Wrapper, DualLoRALinear): the original linear weights and biases of the DiT are converted to float8_e4m3fn and cast to bfloat16 for the linear computation; the LoRA weights are bfloat16 (weight.pth: 1,684 LoRA tensors and 48 tensors of the tuned VAE encoder, all bfloat16), as are the other model parameters. Measured on the loaded model: 19.03 GiB float8 and 2.20 GiB bfloat16 in the DiT. Internal casts of the release that stay: RMSNorm computes its variance in float32 (diffsynth/models/sd3_dit.py:17-21), the VAE's upsampling runs in float32 (qwen_image_vae.py:213-214). The paper's supplement names float8_e4m3fn and bfloat16 for training; it does not state the precision of its benchmark runs",
+  "weights": "weight.pth of huggingface.co/double8fun/ODTSR, sha256 4e3fe40247e239efea106e4bca023df9937f73cf0b6ffa825c858c5a5128e04d, named by the authors as the released weight (README; issues 1 and 13). The scripts name net_gen_iter_10001.pth, but the archive prefix inside weight.pth is net_gen_iter_6331/; the training iteration of the released file is not established"
+ },
+ "notes": [
+  "Identical to odtsr_base_prompt except for the prompt. An image without eligible words would get the base prompt alone, as in ScaleSR's sentence condition; there is none.",
+  "The paper's own text experiment (RealCE) gave the text that PP-OCRv5 read in the clean image directly as the prompt, without a sentence around it, and does not say how several texts were joined.",
+  "Generator.infer seeds its own generator at every call, so in the release too all images of one size get the same start noise, in any order. The runner resets the process-wide generators before each image as well.",
+  "The runner replaces the loop of test_sr.py, not the model code: the prompt comes from a list, the script's extra first pass over the first image is left out, and cuDNN is told to be deterministic."
+ ]
+}

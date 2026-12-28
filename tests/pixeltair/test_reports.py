@@ -1063,7 +1063,7 @@ def test_upload_stops_when_the_run_goes_elsewhere():
 
 def test_fresh_start_needs_an_empty_folder():
     """G2T-REP-R2-03: remains of the reports of another run, without its train.log."""
-    for left in ("train.log", upload.RECORD, upload.RUN, "validation"):
+    for left in ("train.log", upload.RECORD, upload.RUN, "validation", "ocr_audit"):
         for reports in (False, True):
             config = configured("no_text", f"left_{left}_{reports}", reports=reports)
             folder = Path(config.paths.output_dir)

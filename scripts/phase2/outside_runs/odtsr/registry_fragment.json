@@ -1,0 +1,68 @@
+{
+  "about": "Rows to add to scripts/phase2/outside_systems/registry.json for the runs of ODTSR, by the main session after the review of this folder. A row can be scored once COMPLETE.json is in the folder of the test set. None of these images exists when this is written.",
+  "rows": {
+    "odtsr_base_prompt": {
+      "title": "ODTSR, empty prompt",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "empty prompt, as the paper states for its benchmark",
+      "version": "ODTSR, released weight.pth (double8fun/ODTSR, revision e894b3a1) on Qwen-Image (revision 75e0b4be), code 0baa083e: one step, scale 4, fidelity 1.0, guidance 1, seed 42, wavelet colour correction as in the released shell script. The paper's benchmark (Table 2) used fidelity 1.0 without a prompt; its colour correction, precision and seed are not established",
+      "origin": "our own run: phase2/launch/rerun_odtsr.sh, setting odtsr_base_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/ODTSR/odtsr_base_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/ODTSR/odtsr_base_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/ODTSR/odtsr_base_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/ODTSR/odtsr_base_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "odtsr_ground_truth_sentence": {
+      "title": "ODTSR, ground-truth sentence",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ScaleSR's sentence alone (the base prompt is empty), with the words, in the order, of ScaleSR's sentence condition",
+      "version": "ODTSR, released weight.pth (double8fun/ODTSR, revision e894b3a1) on Qwen-Image (revision 75e0b4be), code 0baa083e: one step, scale 4, fidelity 1.0, guidance 1, seed 42, wavelet colour correction as in the released shell script. The paper's benchmark (Table 2) used fidelity 1.0 without a prompt; its colour correction, precision and seed are not established",
+      "origin": "our own run: phase2/launch/rerun_odtsr.sh, setting odtsr_ground_truth_sentence; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/realtext",
+        "satext_lv1": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/satext_lv1",
+        "satext_lv2": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/satext_lv2",
+        "satext_lv3": "/storage/TAIR/ODTSR/odtsr_ground_truth_sentence/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    },
+    "odtsr_released_script_prompt": {
+      "title": "ODTSR, quality words of the released script",
+      "kind": "outside",
+      "text_given": "none",
+      "text_form": "no text; only the fixed quality words hard-coded in the released inference script",
+      "version": "ODTSR, released weight.pth (double8fun/ODTSR, revision e894b3a1) on Qwen-Image (revision 75e0b4be), code 0baa083e: one step, scale 4, fidelity 1.0, guidance 1, seed 42, wavelet colour correction as in the released shell script. The paper's benchmark (Table 2) used fidelity 1.0 without a prompt; its colour correction, precision and seed are not established",
+      "origin": "our own run: phase2/launch/rerun_odtsr.sh, setting odtsr_released_script_prompt; run.json in every folder holds settings, weights, code and environment",
+      "images": {
+        "realtext": "/storage/TAIR/ODTSR/odtsr_released_script_prompt/realtext",
+        "satext_lv1": "/storage/TAIR/ODTSR/odtsr_released_script_prompt/satext_lv1",
+        "satext_lv2": "/storage/TAIR/ODTSR/odtsr_released_script_prompt/satext_lv2",
+        "satext_lv3": "/storage/TAIR/ODTSR/odtsr_released_script_prompt/satext_lv3"
+      },
+      "format": "PNG",
+      "side_files": [
+        "{id}.json",
+        "run.json",
+        "COMPLETE.json"
+      ],
+      "other_files_allowed": false
+    }
+  }
+}

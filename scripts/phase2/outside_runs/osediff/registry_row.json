@@ -1,0 +1,22 @@
+{
+  "about": "Row to add to scripts/phase2/outside_systems/registry.json after its review. Its base row is Phase 1's osediff_released (own tags only), which the registry must not repeat.",
+  "rows": {
+    "osediff_released_ground_truth_sentence": {
+      "title": "OSEDiff released weights, ground-truth sentence then its tags",
+      "kind": "outside",
+      "text_given": "ground-truth text",
+      "text_form": "ground-truth words in one sentence, then its automatic tags",
+      "version": "released weights osediff.pkl (sha256 94821389...) on Stable Diffusion 2.1 base, the same as the Phase-1 row osediff_released; one step, seed 123, half precision, adain colour correction; the text encoder reads small letters only and 77 tokens",
+      "origin": "restored here (scripts/phase2/outside_runs/osediff) with the prompts of its prompts/ folder; differs from the Phase-1 row osediff_released only by the sentence in front of the tags; the words and their order are those of ScaleSR's sentence condition",
+      "images": {
+        "realtext": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/realtext/images",
+        "satext_lv1": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/satext_lv1/images",
+        "satext_lv2": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/satext_lv2/images",
+        "satext_lv3": "/storage/TAIR/osediff_released/ground_truth_sentence_then_tags/satext_lv3/images"
+      },
+      "format": "PNG",
+      "side_files": [],
+      "other_files_allowed": false
+    }
+  }
+}

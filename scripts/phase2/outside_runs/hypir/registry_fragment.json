@@ -1,0 +1,89 @@
+{
+ "about": "Rows to add to scripts/phase2/outside_systems/registry.json for HYPIR, by the main session after the review of that folder. A row can be scored once COMPLETE.json is in the folder of the test set. HYPIR's README allows non-commercial use only.",
+ "rows": {
+  "hypir_base_prompt": {
+   "title": "HYPIR (public SD 2.1 weights), automatic caption",
+   "kind": "outside",
+   "text_given": "automatic caption",
+   "text_form": "stored LLaVA-1.5-13B caption from the DiT4SR release's run (stand-in for the authors' LLaVA v1.5 captions); the text encoder reads 77 tokens, in small letters; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+   "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+   "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_base_prompt; run.json in every folder holds settings, weights, code and environment",
+   "images": {
+    "realtext": "/storage/TAIR/HYPIR/hypir_base_prompt/realtext",
+    "satext_lv1": "/storage/TAIR/HYPIR/hypir_base_prompt/satext_lv1",
+    "satext_lv2": "/storage/TAIR/HYPIR/hypir_base_prompt/satext_lv2",
+    "satext_lv3": "/storage/TAIR/HYPIR/hypir_base_prompt/satext_lv3"
+   },
+   "format": "PNG",
+   "side_files": [
+    "{id}.json",
+    "run.json",
+    "COMPLETE.json"
+   ],
+   "other_files_allowed": false
+  },
+  "hypir_ground_truth_sentence": {
+   "title": "HYPIR (public SD 2.1 weights), ground-truth sentence before the automatic caption",
+   "kind": "outside",
+   "text_given": "ground-truth text",
+   "text_form": "ScaleSR's sentence with the words, in the order, of its own sentence condition, first; then the stored LLaVA-1.5-13B caption from the DiT4SR release's run (stand-in for the authors' LLaVA v1.5 captions); the text encoder reads 77 tokens, in small letters; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+   "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+   "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_ground_truth_sentence; run.json in every folder holds settings, weights, code and environment",
+   "images": {
+    "realtext": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/realtext",
+    "satext_lv1": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/satext_lv1",
+    "satext_lv2": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/satext_lv2",
+    "satext_lv3": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence/satext_lv3"
+   },
+   "format": "PNG",
+   "side_files": [
+    "{id}.json",
+    "run.json",
+    "COMPLETE.json"
+   ],
+   "other_files_allowed": false
+  },
+  "hypir_empty_prompt": {
+   "title": "HYPIR (public SD 2.1 weights), empty prompt",
+   "kind": "outside",
+   "text_given": "none",
+   "text_form": "empty prompt; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+   "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+   "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_empty_prompt; run.json in every folder holds settings, weights, code and environment",
+   "images": {
+    "realtext": "/storage/TAIR/HYPIR/hypir_empty_prompt/realtext",
+    "satext_lv1": "/storage/TAIR/HYPIR/hypir_empty_prompt/satext_lv1",
+    "satext_lv2": "/storage/TAIR/HYPIR/hypir_empty_prompt/satext_lv2",
+    "satext_lv3": "/storage/TAIR/HYPIR/hypir_empty_prompt/satext_lv3"
+   },
+   "format": "PNG",
+   "side_files": [
+    "{id}.json",
+    "run.json",
+    "COMPLETE.json"
+   ],
+   "other_files_allowed": false
+  },
+  "hypir_ground_truth_sentence_only": {
+   "title": "HYPIR (public SD 2.1 weights), ground-truth sentence alone",
+   "kind": "outside",
+   "text_given": "ground-truth text",
+   "text_form": "ScaleSR's sentence with the words, in the order, of its own sentence condition, and nothing else; the text encoder reads 77 tokens, in small letters; public SD 2.1 weights, perhaps not the paper's; 512-pixel output, a size the authors call weaker for this model",
+   "version": "established from files: public weights HYPIR_sd2.pth (sha256 d538a2cb..., LoRA rank 256) on Stable Diffusion 2.1 base, authors' code at commit b61d107c, one step at timestep 200, seed 231 for every image, bfloat16, wavelet colour correction, input enlarged x4 bicubically to 512 pixels. Read from the paper and the authors' statements: the paper describes LoRA rank 64 and a fine-tuned VAE encoder, the public weights use the unchanged VAE encoder; that they are the version behind the paper's numbers or its text-prompt figure is not established",
+   "origin": "our own run: phase2/launch/rerun_hypir.sh, setting hypir_ground_truth_sentence_only; run.json in every folder holds settings, weights, code and environment",
+   "images": {
+    "realtext": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/realtext",
+    "satext_lv1": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/satext_lv1",
+    "satext_lv2": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/satext_lv2",
+    "satext_lv3": "/storage/TAIR/HYPIR/hypir_ground_truth_sentence_only/satext_lv3"
+   },
+   "format": "PNG",
+   "side_files": [
+    "{id}.json",
+    "run.json",
+    "COMPLETE.json"
+   ],
+   "other_files_allowed": false
+  }
+ }
+}

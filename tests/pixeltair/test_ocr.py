@@ -1,3 +1,4 @@
+import contextlib
 import functools
 import os
 import random
@@ -11,7 +12,7 @@ from tiny import polygon
 from torch.nn import functional as F
 
 from scalesr.config import OCR_DEFAULTS
-from scalesr.losses.ocr import CHARSET, OCRLoss, Recognizer, along, parseq, rectified_crops
+from scalesr.losses.ocr import CHARSET, Gate, OCRLoss, Recognizer, along, parseq, rectified_crops
 
 
 @functools.lru_cache(maxsize=1)
@@ -286,9 +287,9 @@ def expected_terms(prediction, target, pairs, ce, feat):
     return total
 
 
-def paired_loss(limit, seed):
-    """The loss with a reader that knows, by the pixels, which ground-truth crops are readable."""
-    prediction, target, instances, pairs = paired_batch()
+@contextlib.contextmanager
+def knowing_reader(target, pairs):
+    """A reader that knows, by the pixels, which ground-truth crops are readable."""
     known = [(box_crop(target, index, box)[0], text) for index, box, text in pairs]
 
     def read(crops):
@@ -298,14 +299,23 @@ def paired_loss(limit, seed):
             texts.append(found[0] if found else "?")
         return texts
 
-    prediction.requires_grad_()
+    recognizer().read = read
     try:
-        recognizer().read = read
-        terms, counts = loss(0.7, 0.3, readable=True, limit=limit)(
-            prediction, target, instances, seed=seed
-        )
+        yield
     finally:
         del recognizer().read
+
+
+def paired_config(limit):
+    return {**OCR_DEFAULTS, "ce": 0.7, "feat": 0.3, "max_instances": limit}
+
+
+def paired_loss(limit, seed, *gate):
+    prediction, target, instances, pairs = paired_batch()
+    prediction.requires_grad_()
+    ocr = OCRLoss(paired_config(limit), recognizer())
+    with knowing_reader(target, pairs):
+        terms, counts = ocr(prediction, target, instances, random.Random(seed), *gate)
     gradient = torch.autograd.grad(sum(terms.values()), prediction)[0]
     return terms, counts, gradient, pairs
 
@@ -346,6 +356,119 @@ def test_capped_crops_keep_their_transcriptions():
     for number, (index, _) in enumerate(polygons):
         share = sum(number in kept for kept in draws) / len(draws)
         assert abs(share - {0: 2 / 3, 2: 2 / 5}[index]) < 0.06
+
+
+def former_loss(self, prediction, target, instances, rng):
+    """OCRLoss.__call__ as it was before the gate (commit 877f3e6), which trained the runs of stage 1."""
+    polygons, texts = [], []
+    for index, items in enumerate(instances):
+        for item in items:
+            if self.usable(item):
+                polygons.append((index, item["polygon"]))
+                texts.append(item["text"])
+    size = tuple(self.config["crop"])
+    with torch.no_grad():
+        real = rectified_crops(target, polygons, size)
+        read = self.recognizer.read(real)
+        keep = [n for n in range(len(texts)) if read[n] == texts[n]]
+        eligible = len(keep)
+        keep = [keep[n] for n in self.limit([polygons[n] for n in keep], rng)]
+        real = real[torch.tensor(keep, dtype=torch.long)]
+        polygons, texts = [polygons[n] for n in keep], [texts[n] for n in keep]
+    images = len(prediction)
+    features = self.recognizer.features(rectified_crops(prediction, polygons, size))
+    ce = self.recognizer.ce_from_features(features, texts).sum() / images
+    with torch.no_grad():
+        reference = self.recognizer.features(real)
+    feat = (features - reference).abs().flatten(1).mean(1).sum() / images
+    terms = {"ocr_ce": ce * self.config["ce"], "ocr_feat": feat * self.config["feat"]}
+    return terms, {"ocr_eligible": eligible, "ocr_count": len(texts)}
+
+
+def test_gate_all_is_the_former_loss():
+    """Phase 2: without a gate, and with gate all, the same bits and the same random draws as before."""
+    prediction, target, instances, pairs = paired_batch()
+    prediction.requires_grad_()
+    for limit, seed in ((16, 0), (2, 0), (2, 1)):
+        # A gate in the configuration has no effect by itself: validation is never gated.
+        ocr = OCRLoss({**paired_config(limit), "gate": "hinted"}, recognizer())
+        with knowing_reader(target, pairs):
+            former = random.Random(seed)
+            wanted, numbers = former_loss(ocr, prediction, target, instances, former)
+            gradient = torch.autograd.grad(sum(wanted.values()), prediction)[0]
+            for gate in ((), (Gate("all", [[1], [], [0, 2]], random.Random(5)),)):
+                rng = random.Random(seed)
+                terms, counts = ocr(prediction, target, instances, rng, *gate)
+                assert terms.keys() == wanted.keys()
+                assert all(torch.equal(terms[name], wanted[name]) for name in wanted)
+                assert torch.equal(torch.autograd.grad(sum(terms.values()), prediction)[0], gradient)
+                assert {name: counts[name].item() for name in numbers} == numbers
+                assert rng.getstate() == former.getstate()
+                assert all(each.rng.getstate() == random.Random(5).getstate() for each in gate)
+                assert counts["ocr_set"] == counts["ocr_count"] and ("ocr_hinted" in counts) == bool(gate)
+
+
+# Positions in the lists of paired_batch() that knowing_reader can read, and some that are hinted.
+READABLE = [[1, 3, 4], [], [0, 2, 3, 6, 7]]
+HINTED = [[0, 1, 4], [], [2, 5, 7]]
+
+
+def test_gates_choose_the_supervised_words():
+    """Phase 2: the terms are the sum over the chosen words, still divided by the number of images."""
+    for limit in (16, 2):
+        for seed in range(3):
+            common = []
+            for name in ("all", "hinted", "random_matched"):
+                gate = Gate(name, HINTED, random.Random(seed + 100))
+                terms, counts, gradient, pairs = paired_loss(limit, seed, gate)
+                common.append(gate.common)
+                assert gate.eligible == [3, 0, 5]
+                both = [[n for n in own if n in hints] for own, hints in zip(gate.common, HINTED)]
+                if name == "random_matched":
+                    assert [len(items) for items in gate.supervised] == [len(items) for items in both]
+                    assert all(set(a) <= set(b) for a, b in zip(gate.supervised, gate.common))
+                else:
+                    assert gate.supervised == (gate.common if name == "all" else both)
+                sizes = [sum(map(len, items)) for items in (gate.common, both, gate.supervised)]
+                names = ("ocr_eligible", "ocr_set", "ocr_hinted", "ocr_count")
+                assert [counts[n].item() for n in names] == [8, *sizes]
+                places = [(image, n) for image, items in enumerate(READABLE) for n in items]
+                used = [p for p, (image, n) in zip(pairs, places) if n in gate.supervised[image]]
+                assert len(used) == sizes[-1]
+                if used:
+                    check_pairs(terms, gradient, used)
+            assert common[0] == common[1] == common[2]
+            assert limit == 2 or common[0] == READABLE
+    # Nothing hinted: nothing supervised, and the generator gets no gradient from the OCR loss.
+    prediction, target, instances, pairs = paired_batch()
+    for name in ("hinted", "random_matched"):
+        gate = Gate(name, [[], [], []], random.Random(0))
+        with knowing_reader(target, pairs):
+            terms, counts = OCRLoss(paired_config(16), recognizer())(
+                prediction.requires_grad_(), target, instances, random.Random(0), gate
+            )
+        assert counts["ocr_set"] == 8 and counts["ocr_count"] == counts["ocr_hinted"] == 0
+        assert all(term == 0 and not term.requires_grad for term in terms.values())
+    try:
+        Gate("random", HINTED, random.Random(0))([], [])
+    except ValueError as error:
+        assert "Unknown loss.ocr.gate" in str(error)
+    else:
+        raise AssertionError("Accepted an unknown gate")
+
+
+def test_random_gate_ignores_the_hints():
+    """Phase 2: every word of the common set gets the same share, whether it is hinted or not."""
+    common = [(0, n) for n in (0, 2, 3, 5, 6, 8)] + [(1, n) for n in range(4)]
+    counts, draws = {place: 0 for place in common}, 6000
+    for seed in range(draws):
+        gate = Gate("random_matched", [[1, 2, 5], [0, 1, 3, 7]], random.Random(seed))
+        chosen = gate(common, common)
+        assert [len(items) for items in gate.supervised] == [2, 3]
+        for place in chosen:
+            counts[place] += 1
+    for (image, n), count in counts.items():
+        assert abs(count / draws - (2 / 6, 3 / 4)[image]) < 0.03, (image, n, count / draws)
 
 
 def test_crop_orientation():

@@ -19,7 +19,8 @@ import torch
 
 from scalesr import upload
 
-REPORTS = (upload.RECORD, upload.RUN, "validation")  # what a run leaves in its output folder
+AUDIT = "ocr_audit"
+REPORTS = (upload.RECORD, upload.RUN, "validation", AUDIT)  # what a run leaves in its output folder
 CLOSE_SECONDS = 180  # how long the end of the training waits for the last uploads
 
 
@@ -102,12 +103,14 @@ def peak_memory(devices, name):
 class Logbook:
     """resumed_from: the step of the checkpoint that training continues, None for a new run."""
 
+    what = "The record metrics.jsonl"
+
     def __init__(self, config, identity, logger, resumed_from=None):
         self.output, self.logger = Path(config.paths.output_dir), logger
         self.path, self.recording, self.uploads = self.output / upload.RECORD, True, None
         if resumed_from is not None:
             self.recording = self.attempt(
-                "The record metrics.jsonl",
+                self.what,
                 lambda: self.path.is_file() and self.write({"resumed_from": resumed_from}),
             )
         if config.logging.wandb:
@@ -128,7 +131,7 @@ class Logbook:
     def append(self, row):
         """One line. After an interrupted write the new line starts behind the damaged one."""
         if self.recording:
-            self.recording = self.attempt("The record metrics.jsonl", lambda: self.write(row))
+            self.recording = self.attempt(self.what, lambda: self.write(row))
 
     def write(self, row):
         line = json.dumps(row).encode() + b"\n"
@@ -206,3 +209,18 @@ class Logbook:
                     pass
         if self.uploads.returncode:
             raise RuntimeError(f"the upload {state}, see {self.output / 'upload.log'}")
+
+
+class Audit(Logbook):
+    """OUTPUT/ocr_audit/rank-N.jsonl: what the text and the OCR loss used, one line per micro-batch.
+
+    Every process writes its own file. It is not uploaded, and is compared between runs by
+    scripts/phase2/training/compare_audits.py. A resumed run first notes the step it continues.
+    """
+
+    def __init__(self, output, rank, logger, resumed_from=None):
+        self.logger, self.path = logger, Path(output) / AUDIT / f"rank-{rank}.jsonl"
+        self.what, self.recording = f"The record {AUDIT}/{self.path.name}", True
+        self.recording = self.attempt(self.what, lambda: self.path.parent.mkdir(exist_ok=True))
+        if resumed_from is not None:
+            self.append({"resumed_from": resumed_from})

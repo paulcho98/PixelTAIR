@@ -1,0 +1,59 @@
+{
+ "name": "hypir_ground_truth_sentence_only",
+ "title": "HYPIR (public SD 2.1 weights), ground-truth sentence alone",
+ "system": "HYPIR",
+ "prompt": {
+  "ground_truth_sentence": true,
+  "caption": "none"
+ },
+ "hypir": {
+  "model_t": 200,
+  "coeff_t": 200,
+  "lora_rank": 256,
+  "lora_modules": [
+   "to_k",
+   "to_q",
+   "to_v",
+   "to_out.0",
+   "conv",
+   "conv1",
+   "conv2",
+   "conv_shortcut",
+   "conv_out",
+   "proj_in",
+   "proj_out",
+   "ff.net.2",
+   "ff.net.0.proj"
+  ],
+  "scale_by": "factor",
+  "upscale": 4,
+  "patch_size": 512,
+  "stride": 256
+ },
+ "seed": 231,
+ "test_sets": [
+  "realtext",
+  "satext_lv1",
+  "satext_lv2",
+  "satext_lv3"
+ ],
+ "sources": {
+  "prompt": "the sentence alone; without it: --captioner empty of test.py, a documented option of the public code; also the default prompt of the authors' Replicate program (predict.py)",
+  "sentence": "ScaleSR's own template (scalesr/instances.py, global_template), without its leading blank",
+  "words": "the words and order of ScaleSR's sentence condition, checked against its record for every image (build_prompts.py)",
+  "model_t, coeff_t, lora_rank, lora_modules, scale_by, upscale, patch_size, stride": "README.md, section Inference, the command for the public SD2 weights (repository commit b61d107c)",
+  "seed": "231: README.md, section Inference, the command for the public SD2 weights (repository commit b61d107c); test.py seeds once before the models are loaded, this runner before every image",
+  "steps": "one pass of the network at timestep 200, without guidance and without a negative prompt: HYPIR/enhancer/sd2.py (forward_generator)",
+  "precision": "bfloat16 for all networks, fixed in HYPIR/enhancer/base.py",
+  "colour": "wavelet_reconstruction with the enlarged input, fixed in HYPIR/enhancer/base.py",
+  "enlargement": "bicubic x4 before the network (128 to 512 pixels), HYPIR/enhancer/base.py; at 512 pixels there is exactly one tile, so patch_size and stride split nothing",
+  "encoder": "the unchanged VAE of Stable Diffusion 2.1 base, as in the public code; the authors: the public weights were 'Trained on original VAE' (GitHub issue 6, 31 Jul 2025)",
+  "weights": "HYPIR_sd2.pth of huggingface.co/lxq007/HYPIR, the file the README names; base model named by the README: stabilityai/stable-diffusion-2-1-base (weights.json says which copy is used)"
+ },
+ "notes": [
+  "Differs from hypir_empty_prompt only by the sentence in front. CLIP reads 77 tokens, so the sentence goes first and it stands alone here; the tokenizer makes all letters small.",
+  "Every random source is reset to the seed before every image, so an image depends neither on the images before it nor on an interruption. The one random draw that reaches the image is the sample of the VAE encoder's latent; the scheduler's step draws noise too, for a result that HYPIR does not use.",
+  "The paper describes LoRA rank 64 and a fine-tuned VAE encoder; the public weights have rank 256 and use the unchanged VAE encoder. That the public weights made the paper's 'Ours (SD2)' numbers or its text-prompt figure is not established.",
+  "The authors on the public weights: 'the open-sourced model performs better at resolution > 1024, while artifacts and unnatural style will appear in smaller resolution' (GitHub issue 14, 1 Aug 2025). Our images are 512 pixels wide."
+ ]
+}
